@@ -55,6 +55,7 @@ function formatTopbarDate(date: Date, dateFormat: string, timeFormat: string, lo
 
 const navigation = [
   { href: "/staff", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
+  { href: "/staff/summary", label: "Summary", icon: ChartColumn, permission: "reports.read", group: "Overview" },
   { href: "/staff/reception", label: "Reception", icon: ClipboardCheck, permission: "reception.checkin", group: "Daily operations" },
   { href: "/staff/queue", label: "Queue", icon: ClipboardList, permission: "queue.read", group: "Daily operations" },
   { href: "/staff/triage", label: "Triage", icon: Stethoscope, permission: "triage.write", group: "Daily operations" },
@@ -232,7 +233,9 @@ export function StaffShell({ children, context }: { children: React.ReactNode; c
   }, [accountOpen]);
 
   const initials = initialsFromName(context.name);
-  const pageName = pathname.startsWith("/staff/appointments")
+  const pageName = pathname.startsWith("/staff/summary")
+    ? "Summary"
+    : pathname.startsWith("/staff/appointments")
     ? "Appointments"
     : pathname.startsWith("/staff/reception")
       ? "Reception"

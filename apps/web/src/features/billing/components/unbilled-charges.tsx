@@ -20,7 +20,7 @@ type Charge = {
 
 const TYPE_LABELS: Record<string, string> = { consultation: "Consult", laboratory: "Lab", imaging: "Imaging", medication: "Rx", procedure: "Procedure", supply: "Supply", other: "Other" };
 
-export function UnbilledCharges({ charges, facilities }: { charges: Charge[]; facilities: { id: string; name: string }[] }) {
+export function UnbilledCharges({ charges, facilities, canCreateInvoices = true }: { charges: Charge[]; facilities: { id: string; name: string }[]; canCreateInvoices?: boolean }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -61,13 +61,13 @@ export function UnbilledCharges({ charges, facilities }: { charges: Charge[]; fa
       {charges.length === 0 ? <p className="staff-table-empty">No unbilled charges — lab results, imaging reports and dispensed medication will appear here automatically.</p> : (
         <>
           <div className="staff-table-wrap"><table className="staff-table">
-            <thead><tr><th /><th>Patient</th><th>Type</th><th>Description</th><th className="staff-col-amount">Qty</th><th className="staff-col-amount">Total</th><th>When</th></tr></thead>
+            <thead><tr>{canCreateInvoices ? <th /> : null}<th>Patient</th><th>Type</th><th>Description</th><th className="staff-col-amount">Qty</th><th className="staff-col-amount">Total</th><th>When</th></tr></thead>
             <tbody>
               {charges.map((charge) => {
                 const patient = charge.patients;
                 return (
                   <tr key={charge.id}>
-                    <td><input checked={selected.has(charge.id)} onChange={() => toggle(charge.id)} type="checkbox" /></td>
+                    {canCreateInvoices ? <td><input checked={selected.has(charge.id)} onChange={() => toggle(charge.id)} type="checkbox" /></td> : null}
                     <td>{patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
                     <td><span className="staff-table-sub">{TYPE_LABELS[charge.charge_type] ?? charge.charge_type}</span></td>
                     <td>{charge.description}</td>
@@ -79,7 +79,7 @@ export function UnbilledCharges({ charges, facilities }: { charges: Charge[]; fa
               })}
             </tbody>
           </table></div>
-          <div className="staff-form-actions" style={{ marginTop: "1rem", flexWrap: "wrap", gap: ".75rem" }}>
+          {canCreateInvoices ? <div className="staff-form-actions" style={{ marginTop: "1rem", flexWrap: "wrap", gap: ".75rem" }}>
             <select onChange={(e) => setFacilityId(e.target.value)} value={facilityId}>
               <option value="">Choose facility for invoices…</option>
               {facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
@@ -101,7 +101,7 @@ export function UnbilledCharges({ charges, facilities }: { charges: Charge[]; fa
               {pending ? "Creating…" : `Invoice ${patients.size} patient${patients.size === 1 ? "" : "s"} — ${total.toLocaleString()} UGX`}
             </button>
             {error ? <span className="staff-table-empty">{error}</span> : null}
-          </div>
+          </div> : <p className="staff-table-empty">Invoice creation permission is required to process these charges.</p>}
         </>
       )}
     </div>

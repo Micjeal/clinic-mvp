@@ -4,7 +4,6 @@ import { StaffPageHeader } from "@/features/staff/components/staff-content";
 import { StaffAccessDenied } from "@/features/staff/components/access-denied";
 import { getPatientRecord } from "@/server/services/patient-records.service";
 import { AuthorizationError, NotFoundError } from "@/server/errors";
-import { AllergyForm } from "@/features/patients/components/allergy-form";
 
 export const metadata = { title: "Patient record" };
 
@@ -21,41 +20,31 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
   const { patient, timeline } = record;
 
   return (
-    <div className="staff-page">
+    <div className="staff-page patient-record-page">
       <StaffPageHeader
         eyebrow="Medical record"
         title={`${patient.first_name} ${patient.last_name}`}
-        description={`${patient.patient_number}${patient.date_of_birth ? ` • born ${new Date(patient.date_of_birth).toLocaleDateString()}` : ""}${patient.sex ? ` • ${patient.sex}` : ""}`}
+        description={`${patient.patient_number}${patient.date_of_birth ? ` | born ${new Date(patient.date_of_birth).toLocaleDateString()}` : ""}${patient.sex ? ` | ${patient.sex}` : ""}`}
         context={<span className="staff-stage-label">{patient.is_active ? "Active" : "Inactive"}</span>}
-        actions={<div style={{ display: "flex", gap: ".5rem" }}><Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/referral`}>Referral letter</Link><Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/discharge`}>Discharge summary</Link></div>}
+        actions={<div className="patient-record-actions"><Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/referral`}>Referral letter</Link><Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/discharge`}>Discharge summary</Link></div>}
       />
-      <div className="staff-detail-grid">
-        <section className="staff-panel">
-          <div className="staff-panel__header"><h2>Demographics</h2></div>
-          <dl className="staff-detail-list">
-            <div><dt>Phone</dt><dd>{patient.phone ?? "—"}</dd></div>
-            <div><dt>Email</dt><dd>{patient.email ?? "—"}</dd></div>
-            <div><dt>National ID</dt><dd>{patient.national_id ?? "—"}</dd></div>
-            <div><dt>Address</dt><dd>{[patient.address_line, patient.city, patient.district].filter(Boolean).join(", ") || "—"}</dd></div>
-            <div><dt>Blood group</dt><dd>{patient.blood_group ?? "—"}</dd></div>
-            <div><dt>Allergies</dt><dd>{patient.allergies_summary ?? "—"}</dd></div>
-            <div><dt>Emergency contact</dt><dd>{patient.emergency_contact_name ?? "—"}{patient.emergency_contact_phone ? ` • ${patient.emergency_contact_phone}` : ""}</dd></div>
-          </dl>
-        </section>
-        <section className="staff-panel">
-          <div className="staff-panel__header"><h2>Billing</h2><Link className="staff-table-link" href="/staff/billing">Charge capture & billing →</Link></div>
-          {timeline.invoices.length === 0 ? <p className="staff-table-empty">No invoices.</p> : (
-            <ul className="staff-simple-list">{timeline.invoices.slice(0, 10).map((invoice) => (
-              <li key={invoice.id}><span>{invoice.invoice_number} — {invoice.status}</span><span>{Number(invoice.total).toLocaleString()} {invoice.currency_code} • {Number(invoice.balance).toLocaleString()} due</span></li>
-            ))}</ul>
-          )}
-        </section>
+      <div className="patient-record-overview" aria-label="Patient record overview">
+        <div className="patient-record-overview__blood"><span>Blood group</span><strong>{patient.blood_group ?? "Not recorded"}</strong></div>
+        <div className={patient.allergies_summary ? "patient-record-overview__allergy has-allergies" : "patient-record-overview__allergy"}><span>Allergies</span><strong>{patient.allergies_summary ?? "None recorded"}</strong></div>
       </div>
+      <div className="patient-record-layout">
+        <main className="patient-record-main">
+      <section className="staff-panel">
+        <div className="staff-panel__header"><h2>Vitals trends</h2><span className="staff-table-sub">{timeline.vitals.length} readings</span></div>
+        {timeline.vitals.length === 0 ? <p className="staff-table-empty">No vitals recorded.</p> : <VitalsTrends vitals={timeline.vitals as never} />}
+      </section>
+      <section className="patient-record-group">
+        <header className="patient-record-group__heading"><span>01</span><div><h2>Clinical record</h2><p>Diagnoses and clinician notes</p></div></header>
       <div className="staff-detail-grid">
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Diagnoses</h2><span className="staff-table-sub">{timeline.diagnoses.length}</span></div>
           {timeline.diagnoses.length === 0 ? <p className="staff-table-empty">None recorded.</p> : (
-            <ul className="staff-simple-list">{timeline.diagnoses.map((d) => <li key={d.id}><span>{d.diagnosis_name}{d.diagnosis_code ? ` (${d.diagnosis_code})` : ""} — {d.diagnosis_type}{!d.patient_visible ? " · staff-only" : ""}</span><span>{new Date(d.created_at).toLocaleDateString()}</span></li>)}</ul>
+            <ul className="staff-simple-list">{timeline.diagnoses.map((d) => <li key={d.id}><span>{d.diagnosis_name}{d.diagnosis_code ? ` (${d.diagnosis_code})` : ""} - {d.diagnosis_type}{!d.patient_visible ? " | staff-only" : ""}</span><span>{new Date(d.created_at).toLocaleDateString()}</span></li>)}</ul>
           )}
         </section>
         <section className="staff-panel">
@@ -63,18 +52,21 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           {timeline.notes.length === 0 ? <p className="staff-table-empty">None recorded.</p> : (
             <ul className="staff-simple-list">{timeline.notes.map((n) => {
               const author = n.profiles as { full_name?: string } | null;
-              return <li key={n.id}><span><strong>{n.note_type}</strong>{!n.patient_visible ? " · staff-only" : ""} — {n.content.slice(0, 160)}{n.content.length > 160 ? "…" : ""}</span><span>{author?.full_name ?? "Clinician"} • {new Date(n.created_at).toLocaleDateString()}</span></li>;
+              return <li key={n.id}><span><strong>{n.note_type}</strong>{!n.patient_visible ? " | staff-only" : ""} - {n.content.slice(0, 160)}{n.content.length > 160 ? "..." : ""}</span><span>{author?.full_name ?? "Clinician"} | {new Date(n.created_at).toLocaleDateString()}</span></li>;
             })}</ul>
           )}
         </section>
       </div>
+      </section>
+      <section className="patient-record-group">
+        <header className="patient-record-group__heading"><span>02</span><div><h2>Investigations</h2><p>Laboratory and imaging results</p></div></header>
       <div className="staff-detail-grid">
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Lab results</h2><span className="staff-table-sub">{timeline.labResults.length}</span></div>
           {timeline.labResults.length === 0 ? <p className="staff-table-empty">None.</p> : (
             <ul className="staff-simple-list">{timeline.labResults.map((r) => {
               const test = r.lab_tests as { name?: string; code?: string } | null;
-              return <li key={r.id}><span>{test?.name ?? "Test"} — {r.result_value ?? "—"}{r.result_unit ? ` ${r.result_unit}` : ""} <em>{r.abnormal_flag}</em></span><span>{new Date(r.resulted_at ?? "").toLocaleDateString()}</span></li>;
+              return <li key={r.id}><span>{test?.name ?? "Test"} - {r.result_value ?? "-"}{r.result_unit ? ` ${r.result_unit}` : ""} <em>{r.abnormal_flag}</em></span><span>{new Date(r.resulted_at ?? "").toLocaleDateString()}</span></li>;
             })}</ul>
           )}
         </section>
@@ -83,18 +75,21 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           {timeline.imagingReports.length === 0 ? <p className="staff-table-empty">None.</p> : (
             <ul className="staff-simple-list">{timeline.imagingReports.map((r) => {
               const order = r.imaging_orders as { imaging_tests?: { name?: string; modality?: string } | null } | null;
-              return <li key={r.id}><span>{order?.imaging_tests?.name ?? "Imaging"} — {r.status}{r.impression ? `: ${r.impression.slice(0, 80)}` : ""}</span><span>{r.approved_at ? new Date(r.approved_at).toLocaleDateString() : "Pending"}</span></li>;
+              return <li key={r.id}><span>{order?.imaging_tests?.name ?? "Imaging"} - {r.status}{r.impression ? `: ${r.impression.slice(0, 80)}` : ""}</span><span>{r.approved_at ? new Date(r.approved_at).toLocaleDateString() : "Pending"}</span></li>;
             })}</ul>
           )}
         </section>
       </div>
+      </section>
+      <section className="patient-record-group">
+        <header className="patient-record-group__heading"><span>03</span><div><h2>Treatment and admissions</h2><p>Prescriptions and inpatient care</p></div></header>
       <div className="staff-detail-grid">
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Prescriptions</h2><span className="staff-table-sub">{timeline.prescriptions.length}</span></div>
           {timeline.prescriptions.length === 0 ? <p className="staff-table-empty">None.</p> : (
             <ul className="staff-simple-list">{timeline.prescriptions.map((rx) => {
               const items = (rx.prescription_items ?? []) as { medication_name?: string; dose?: string; frequency?: string }[];
-              return <li key={rx.id}><span>{rx.status} — {items.map((i) => i.medication_name).filter(Boolean).join(", ") || "Items"}</span><span>{new Date(rx.created_at).toLocaleDateString()}</span></li>;
+              return <li key={rx.id}><span>{rx.status} - {items.map((i) => i.medication_name).filter(Boolean).join(", ") || "Items"}</span><span>{new Date(rx.created_at).toLocaleDateString()}</span></li>;
             })}</ul>
           )}
         </section>
@@ -103,40 +98,62 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           {timeline.admissions.length === 0 ? <p className="staff-table-empty">None.</p> : (
             <ul className="staff-simple-list">{timeline.admissions.map((a) => {
               const ward = a.wards as { name?: string } | null;
-              return <li key={a.id}><span>{a.admission_number} — {ward?.name ?? "Ward"} • {a.status}</span><span>{new Date(a.admitted_at).toLocaleDateString()}</span></li>;
+              return <li key={a.id}><span>{a.admission_number} - {ward?.name ?? "Ward"} | {a.status}</span><span>{new Date(a.admitted_at).toLocaleDateString()}</span></li>;
             })}</ul>
           )}
         </section>
       </div>
-      <section className="staff-panel">
-        <div className="staff-panel__header"><h2>Vitals trends</h2><span className="staff-table-sub">{timeline.vitals.length} readings</span></div>
-        {timeline.vitals.length === 0 ? <p className="staff-table-empty">No vitals recorded.</p> : <VitalsTrends vitals={timeline.vitals as never} />}
       </section>
-      {(() => { const visits = [...timeline.appointments.map((a) => a.scheduled_start ? new Date(a.scheduled_start).getTime() : 0), ...timeline.encounters.map((e) => e.started_at ? new Date(e.started_at).getTime() : 0)].filter(Boolean); const lastVisit = visits.length ? new Date(Math.max(...visits)) : null; const totalVisits = timeline.appointments.length + timeline.encounters.length; return totalVisits ? <section className="staff-panel staff-last-visit"><div className="staff-panel__header"><h2>Visit history</h2></div><div className="staff-last-visit__stats"><div><span className="staff-last-visit__num">{totalVisits}</span><span className="staff-last-visit__label">Total visits</span></div><div><span className="staff-last-visit__num">{lastVisit ? lastVisit.toLocaleDateString("en-UG", { dateStyle: "medium" }) : "—"}</span><span className="staff-last-visit__label">Last visit</span></div></div></section> : null; })()}
+      {(() => { const visits = [...timeline.appointments.map((a) => a.scheduled_start ? new Date(a.scheduled_start).getTime() : 0), ...timeline.encounters.map((e) => e.started_at ? new Date(e.started_at).getTime() : 0)].filter(Boolean); const lastVisit = visits.length ? new Date(Math.max(...visits)) : null; const totalVisits = timeline.appointments.length + timeline.encounters.length; return <section className="patient-record-group">
+        <header className="patient-record-group__heading"><span>04</span><div><h2>Visit history</h2><p>Appointments and encounters</p></div></header>
+        <div className="patient-record-visit-summary"><div><strong>{totalVisits}</strong><span>Total visits</span></div><div><strong>{lastVisit ? lastVisit.toLocaleDateString("en-UG", { dateStyle: "medium" }) : "—"}</strong><span>Most recent visit</span></div></div>
       <section className="staff-panel">
-        <div className="staff-panel__header"><h2>Appointments & encounters</h2></div>
+        <div className="staff-panel__header"><h2>Appointments & encounters</h2><span className="staff-table-sub">{timeline.appointments.length + timeline.encounters.length} records</span></div>
         <div className="staff-table-wrap"><table className="staff-table">
           <thead><tr><th>When</th><th>Type</th><th>Detail</th><th>Status</th></tr></thead>
           <tbody>
             {timeline.appointments.map((a) => {
               const dept = a.departments as { name?: string } | null;
               const svc = a.services as { name?: string } | null;
-              return <tr key={`a-${a.id}`}><td>{a.scheduled_start ? new Date(a.scheduled_start).toLocaleString() : "—"}</td><td>Appointment</td><td>{svc?.name ?? dept?.name ?? a.reason ?? "—"}</td><td>{a.status}</td></tr>;
+              return <tr key={`a-${a.id}`}><td>{a.scheduled_start ? new Date(a.scheduled_start).toLocaleString() : "-"}</td><td>Appointment</td><td>{svc?.name ?? dept?.name ?? a.reason ?? "-"}</td><td>{a.status}</td></tr>;
             })}
             {timeline.encounters.map((e) => {
               const dept = e.departments as { name?: string } | null;
-              return <tr key={`e-${e.id}`}><td>{e.started_at ? new Date(e.started_at).toLocaleString() : "—"}</td><td>Encounter</td><td>{dept?.name ?? "—"}{e.chief_complaint ? ` — ${e.chief_complaint}` : ""}</td><td>{e.status}</td></tr>;
+              return <tr key={`e-${e.id}`}><td>{e.started_at ? new Date(e.started_at).toLocaleString() : "-"}</td><td>Encounter</td><td>{dept?.name ?? "-"}{e.chief_complaint ? ` - ${e.chief_complaint}` : ""}</td><td>{e.status}</td></tr>;
             })}
             {timeline.appointments.length + timeline.encounters.length === 0 ? <tr><td colSpan={4} className="staff-table-empty">No visits yet.</td></tr> : null}
           </tbody>
         </table></div>
       </section>
+      </section>; })()}
+        </main>
+        <aside className="patient-record-sidebar">
+          <section className="staff-panel">
+            <div className="staff-panel__header"><h2>Demographics</h2></div>
+            <dl className="staff-detail-list patient-record-details">
+              <div><dt>Phone</dt><dd>{patient.phone ?? "-"}</dd></div>
+              <div><dt>Email</dt><dd>{patient.email ?? "-"}</dd></div>
+              <div><dt>National ID</dt><dd>{patient.national_id ?? "-"}</dd></div>
+              <div className="staff-detail-list__wide"><dt>Address</dt><dd>{[patient.address_line, patient.city, patient.district].filter(Boolean).join(", ") || "-"}</dd></div>
+              <div className="staff-detail-list__wide"><dt>Emergency contact</dt><dd>{patient.emergency_contact_name ?? "-"}{patient.emergency_contact_phone ? ` | ${patient.emergency_contact_phone}` : ""}</dd></div>
+            </dl>
+          </section>
+          <section className="staff-panel">
+            <div className="staff-panel__header"><h2>Billing</h2><Link className="staff-table-link" href="/staff/billing">View billing</Link></div>
+            {timeline.invoices.length === 0 ? <p className="staff-table-empty">No invoices.</p> : (
+              <ul className="staff-simple-list">{timeline.invoices.slice(0, 10).map((invoice) => (
+                <li key={invoice.id}><span>{invoice.invoice_number} - {invoice.status}</span><span>{Number(invoice.total).toLocaleString()} {invoice.currency_code} | {Number(invoice.balance).toLocaleString()} due</span></li>
+              ))}</ul>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }
 
 function Sparkline({ values, color }: { values: number[]; color: string }) {
-  if (values.length < 2) return <span className="staff-table-sub">—</span>;
+  if (values.length < 2) return <span className="staff-table-sub">-</span>;
   const w = 120, h = 28, pad = 2;
   const min = Math.min(...values), max = Math.max(...values);
   const range = max - min || 1;
@@ -148,25 +165,22 @@ function VitalsTrends({ vitals }: { vitals: { recorded_at: string; temperature_c
   const latest = vitals[0];
   const series = (key: keyof typeof latest) => vitals.map((v) => v[key] as number | null).filter((v): v is number => v != null).reverse();
   const rows = [
-    { label: "Pulse", unit: "bpm", latest: latest.pulse_bpm, values: series("pulse_bpm"), color: "#e69500" },
-    { label: "BP", unit: "mmHg", latest: latest.systolic_bp != null ? `${latest.systolic_bp}/${latest.diastolic_bp ?? "—"}` : null, values: series("systolic_bp"), color: "#2e7dc4" },
-    { label: "Temperature", unit: "°C", latest: latest.temperature_c, values: series("temperature_c"), color: "#d32f2f" },
-    { label: "SpO₂", unit: "%", latest: latest.oxygen_saturation, values: series("oxygen_saturation"), color: "#00897b" },
-    { label: "Weight", unit: "kg", latest: latest.weight_kg, values: series("weight_kg"), color: "#8e24aa" },
+    { label: "Pulse", unit: "bpm", latest: latest.pulse_bpm, values: series("pulse_bpm"), color: "#b56a15" },
+    { label: "Blood pressure", unit: "mmHg", latest: latest.systolic_bp != null ? `${latest.systolic_bp}/${latest.diastolic_bp ?? "-"}` : null, values: series("systolic_bp"), color: "#2e7dc4" },
+    { label: "Temperature", unit: "C", latest: latest.temperature_c, values: series("temperature_c"), color: "#b54136" },
+    { label: "Oxygen saturation", unit: "%", latest: latest.oxygen_saturation, values: series("oxygen_saturation"), color: "#087f7a" },
+    { label: "Weight", unit: "kg", latest: latest.weight_kg, values: series("weight_kg"), color: "#596e9b" },
   ];
   return (
-    <div className="staff-table-wrap"><table className="staff-table">
-      <thead><tr><th>Vital</th><th>Latest</th><th>Trend (oldest → newest)</th><th>Last reading</th></tr></thead>
-      <tbody>
-        {rows.map((row) => (
-          <tr key={row.label}>
-            <td>{row.label}</td>
-            <td><strong>{row.latest ?? "—"}</strong> {row.unit}</td>
-            <td><Sparkline color={row.color} values={row.values} /></td>
-            <td>{new Date(latest.recorded_at).toLocaleString()}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table></div>
+    <div className="patient-vitals">
+      <div className="patient-vitals-grid">
+        {rows.map((row) => <article className="patient-vitals-card" key={row.label}>
+          <span>{row.label}</span>
+          <div><strong>{row.latest ?? "-"}</strong><small>{row.unit}</small></div>
+          {row.values.length > 1 ? <Sparkline color={row.color} values={row.values} /> : <small className="patient-vitals-card__hint">Latest reading</small>}
+        </article>)}
+      </div>
+      <p className="patient-vitals__date">Recorded {new Date(latest.recorded_at).toLocaleString("en-UG", { dateStyle: "medium", timeStyle: "short" })}</p>
+    </div>
   );
 }
