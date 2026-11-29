@@ -8,7 +8,7 @@ type Patient = { id: string; first_name: string; last_name: string; patient_numb
 type Facility = { id: string; name: string };
 type Line = { description: string; quantity: string; unit_price: string };
 
-export function InvoiceCreateForm({ patients, facilities }: { patients: Patient[]; facilities: Facility[] }) {
+export function InvoiceCreateForm({ patients, facilities, onCreated }: { patients: Patient[]; facilities: Facility[]; onCreated?: (invoiceId: string) => void }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
@@ -22,7 +22,10 @@ export function InvoiceCreateForm({ patients, facilities }: { patients: Patient[
       action={(formData) => startTransition(async () => {
         const result = await createInvoiceAction(null, formData);
         if (result.error) { setError(result.error); return; }
-        if (result.invoiceId) router.push(`/staff/billing/${result.invoiceId}`);
+        if (result.invoiceId) {
+          if (onCreated) onCreated(result.invoiceId);
+          else router.push(`/staff/billing/${result.invoiceId}`);
+        }
       })}
       className="staff-editor-sections"
     >
