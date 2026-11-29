@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { checkInAppointmentAction, transitionQueueAction } from "@/server/actions/reception.actions";
 
-type ActionResult = { error?: string; success?: string } | null;
+type ActionResult = { error?: string; success?: string; queueId?: string | null; encounterId?: string } | null;
 
 function ActionMessage({ state }: { state: ActionResult }) {
   if (!state) return null;
@@ -15,7 +15,7 @@ function ActionMessage({ state }: { state: ActionResult }) {
 
 export function CheckInButton({ appointmentId }: { appointmentId: string }) {
   const [state, action, pending] = useActionState(checkInAppointmentAction.bind(null, appointmentId), null);
-  return <form action={action}><ActionMessage state={state} /><button className="btn" disabled={pending} type="submit">{pending ? "Checking in…" : "Check in"}</button></form>;
+  return <form action={action}><ActionMessage state={state} /><button className="btn" disabled={pending} type="submit">{pending ? "Checking in…" : "Check in"}</button>{state && "queueId" in state && state.queueId ? <Link className="staff-table-action" href="/staff/queue">Open patient queue →</Link> : null}</form>;
 }
 
 function QueueTransitionButton({ id, to, priority, label, primary, needsReason, navigateTo }: { id: string; to: "in_triage" | "waiting_clinician" | "with_clinician" | "completed" | "cancelled"; priority: "routine" | "priority" | "urgent" | "emergency"; label: string; primary?: boolean; needsReason?: boolean; navigateTo?: string }) {

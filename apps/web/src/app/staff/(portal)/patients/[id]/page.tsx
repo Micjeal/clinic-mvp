@@ -43,7 +43,7 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           </dl>
         </section>
         <section className="staff-panel">
-          <div className="staff-panel__header"><h2>Billing</h2></div>
+          <div className="staff-panel__header"><h2>Billing</h2><Link className="staff-table-link" href="/staff/billing">Charge capture & billing →</Link></div>
           {timeline.invoices.length === 0 ? <p className="staff-table-empty">No invoices.</p> : (
             <ul className="staff-simple-list">{timeline.invoices.slice(0, 10).map((invoice) => (
               <li key={invoice.id}><span>{invoice.invoice_number} — {invoice.status}</span><span>{Number(invoice.total).toLocaleString()} {invoice.currency_code} • {Number(invoice.balance).toLocaleString()} due</span></li>

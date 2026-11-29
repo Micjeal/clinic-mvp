@@ -26,7 +26,14 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
   const canNote = await requirePermission(Permissions.CLINICAL_NOTE_WRITE).then(() => true).catch(() => false);
   const canDiagnose = await requirePermission(Permissions.DIAGNOSIS_WRITE).then(() => true).catch(() => false);
   const clinical = encounterId && (canNote || canDiagnose) ? await getEncounterClinical(encounterId, patient.id).catch(() => null) : null;
-  const currentStage = entry.status === "waiting_triage" ? "Waiting for triage" : "In triage";
+  const currentStage = ({
+    waiting_triage: "Waiting for triage",
+    in_triage: "In triage",
+    waiting_clinician: "Ready for clinician",
+    with_clinician: "Clinical encounter",
+    completed: "Visit complete",
+    cancelled: "Visit cancelled",
+  } as Record<string, string>)[entry.status] ?? "Visit in progress";
   const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
   const [{ data: labOrders }, { data: imagingOrders }, { data: vitalsRows }] = await Promise.all([
     admin.from("lab_orders").select("id,status,priority,clinician_notified_at,created_at").eq("encounter_id", encounterId ?? "").order("created_at", { ascending: false }),
@@ -39,9 +46,9 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
     ...(imagingOrders ?? []).map((o) => ({ ...o, kind: "Imaging" as const, href: `/staff/radiology/orders/${o.id}` })),
   ];
   return <div className="staff-page">
-    <div className="staff-breadcrumb"><Link href="/staff/triage">&larr; Triage</Link></div>
-    <StaffPageHeader eyebrow="Triage assessment" title={`${patient.first_name} ${patient.last_name}`} description={`${patient.patient_number} · ${entry.departments?.name ?? "Department unavailable"}`} context={<div className="staff-page-heading__actions"><span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span><span className="staff-stage-label">{currentStage}</span>{encounterId && entry.status !== "waiting_triage" && entry.status !== "in_triage" ? <EncounterVitalsForm encounterId={encounterId} queueId={entry.id} /> : null}</div>} />
-    {encounterId ? <section className="staff-panel"><div className="staff-panel__header"><h2>Further investigations</h2><span className="staff-table-sub">Send for lab or imaging</span></div><div className="staff-form-actions"><Link className="btn btn--secondary" href={`/staff/lab/orders/new?encounter=${encounterId}`}>Order lab tests</Link><Link className="btn btn--secondary" href={`/staff/radiology/orders/new?encounter=${encounterId}`}>Order imaging</Link><Link className="btn btn--secondary" href={`/staff/pharmacy/new?encounter=${encounterId}`}>Prescribe</Link><Link className="btn btn--secondary" href={`/staff/wards/admissions/new?encounter=${encounterId}`}>Admit patient</Link></div></section> : null}
+    <div className="staff-breadcrumb"><Link href="/staff/queue">&larr; Patient queue</Link><span> · </span><Link href={`/staff/patients/${patient.id}`}>Open patient record</Link></div>
+    <StaffPageHeader eyebrow="Visit workspace" title={`${patient.first_name} ${patient.last_name}`} description={`${patient.patient_number} · ${entry.departments?.name ?? "Department unavailable"}`} context={<div className="staff-page-heading__actions"><span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span><span className="staff-stage-label">{currentStage}</span>{encounterId && entry.status === "with_clinician" ? <EncounterVitalsForm encounterId={encounterId} queueId={entry.id} /> : null}</div>} />
+    {encounterId && entry.status === "with_clinician" ? <section className="staff-panel"><div className="staff-panel__header"><h2>Care plan & orders</h2><span className="staff-table-sub">Order investigations, prescribe, or admit</span></div><div className="staff-form-actions"><Link className="btn btn--secondary" href={`/staff/lab/orders/new?encounter=${encounterId}`}>Order lab tests</Link><Link className="btn btn--secondary" href={`/staff/radiology/orders/new?encounter=${encounterId}`}>Order imaging</Link><Link className="btn btn--secondary" href={`/staff/pharmacy/new?encounter=${encounterId}`}>Prescribe</Link><Link className="btn btn--secondary" href={`/staff/wards/admissions/new?encounter=${encounterId}`}>Admit patient</Link><Link className="btn btn--secondary" href="/staff/billing">Charge capture & billing</Link></div></section> : null}
     {entry.status === "waiting_triage" ? <section className="staff-panel staff-triage-start"><div><p className="eyebrow">Next step</p><h2>Begin this assessment</h2><p>Open the triage form to record priority and vital signs for this visit.</p></div><StartTriageButton id={entry.id} priority={entry.priority as "routine" | "priority" | "urgent" | "emergency"} /></section> : entry.status === "in_triage" ? <TriageVitalsForm queueId={entry.id} defaultPriority={entry.priority}>
       <aside className="staff-panel staff-triage-context"><div className="staff-panel-heading"><div><p className="eyebrow">Visit context</p><h2>Patient details</h2></div></div><dl><div><dt>Patient number</dt><dd>{patient.patient_number}</dd></div><div><dt>Department</dt><dd>{entry.departments?.name ?? "Unavailable"}</dd></div><div><dt>Service</dt><dd>{entry.encounters.service_id ? "Assigned service" : "Not specified"}</dd></div><div><dt>Chief complaint</dt><dd>{entry.encounters.chief_complaint || "Not provided"}</dd></div><div><dt>Arrival</dt><dd>{new Date(entry.checked_in_at).toLocaleString("en-UG", { dateStyle: "medium", timeStyle: "short" })}</dd></div></dl></aside>
     </TriageVitalsForm> : latestVitals ? <section className="staff-panel"><div className="staff-panel__header"><h2>Triage vitals</h2><span className="staff-table-sub">Recorded {new Date(latestVitals.recorded_at).toLocaleString("en-UG", { dateStyle: "medium", timeStyle: "short" })}</span></div>
@@ -71,7 +78,7 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
           const author = diagnosis.profiles as { full_name?: string } | null;
           return <li key={diagnosis.id}><span><strong>{diagnosis.diagnosis_name}</strong>{diagnosis.diagnosis_code ? ` (${diagnosis.diagnosis_code})` : ""} — {diagnosis.diagnosis_type}{diagnosis.notes ? ` · ${diagnosis.notes}` : ""}</span><span>{author?.full_name ?? "Clinician"} • {new Date(diagnosis.created_at).toLocaleDateString()}</span></li>;
         })}</ul> : <p className="staff-table-empty">No diagnoses recorded for this encounter.</p>}
-        {canDiagnose ? <div style={{ marginTop: "1rem" }}><DiagnosisForm encounterId={encounterId!} patientId={patient.id} /></div> : null}
+        {canDiagnose && entry.status === "with_clinician" ? <div style={{ marginTop: "1rem" }}><DiagnosisForm encounterId={encounterId!} patientId={patient.id} /></div> : null}
       </section>
       <section className="staff-panel">
         <div className="staff-panel__header"><h2>Clinical notes</h2><span className="staff-table-sub">{clinical.notes.length} entries</span></div>
@@ -79,7 +86,7 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
           const author = note.profiles as { full_name?: string } | null;
           return <li key={note.id}><span><strong>{note.note_type}</strong>{note.patient_visible ? " · patient-visible" : ""} — {note.content.slice(0, 140)}{note.content.length > 140 ? "…" : ""}</span><span>{author?.full_name ?? "Clinician"} • {new Date(note.created_at).toLocaleString()}</span></li>;
         })}</ul> : <p className="staff-table-empty">No notes recorded for this encounter.</p>}
-        {canNote ? <div style={{ marginTop: "1rem" }}><ClinicalNoteForm encounterId={encounterId!} patientId={patient.id} /></div> : null}
+        {canNote && entry.status === "with_clinician" ? <div style={{ marginTop: "1rem" }}><ClinicalNoteForm encounterId={encounterId!} patientId={patient.id} /></div> : null}
       </section>
     </div> : null}
   </div>;

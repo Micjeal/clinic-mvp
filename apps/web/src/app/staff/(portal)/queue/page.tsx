@@ -37,7 +37,10 @@ export default async function QueuePage() {
             <div className="staff-queue-card__identity"><h3>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h3><p>{patient?.patient_number ?? "Patient number unavailable"}</p></div>
             <span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span>
             <dl><div><dt>Department</dt><dd>{entry.departments?.name ?? "Department unavailable"}</dd></div><div><dt>Waiting</dt><dd suppressHydrationWarning><Clock3 aria-hidden="true" />{waitingSince(entry.checked_in_at)}</dd></div></dl>
-            {context.permissions?.includes(permission) ? <QueueAction id={entry.id} status={entry.status as "waiting_triage" | "in_triage" | "waiting_clinician" | "with_clinician"} priority={entry.priority as "routine" | "priority" | "urgent" | "emergency"} canAct={canAct} requiresOverride={requiresOverride} /> : null}
+            <div className="staff-form-actions">
+              {status !== "in_triage" && context.permissions?.includes("triage.write") ? <Link className="btn btn--secondary" href={`/staff/triage/${entry.id}`}>{status === "waiting_triage" ? "Open visit" : "Open encounter"}</Link> : null}
+              {context.permissions?.includes(permission) ? <QueueAction id={entry.id} status={entry.status as "waiting_triage" | "in_triage" | "waiting_clinician" | "with_clinician"} priority={entry.priority as "routine" | "priority" | "urgent" | "emergency"} canAct={canAct} requiresOverride={requiresOverride} /> : null}
+            </div>
           </article>; })}</div> : <div className="staff-empty staff-empty--compact"><p>No patients in this stage.</p></div>}
         </section>;
       })}
