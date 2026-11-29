@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -49,6 +49,7 @@ export function DesktopNavigation() {
         );
       })}
       <Link className={isRouteActive(pathname, "/contact") ? "nav-link is-active" : "nav-link"} href="/contact">Contact</Link>
+      <Link aria-label="Search clinic information" className="nav-link desktop-nav__search" href="/search"><Search aria-hidden="true" /><span>Search</span></Link>
     </nav>
   );
 }

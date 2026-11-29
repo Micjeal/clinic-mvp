@@ -2,6 +2,7 @@ import "server-only";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {findOrganizationSettingsAdmin, DEFAULT_ORGANIZATION_SETTINGS} from "@/server/repositories/settings.repository";
 import type {Json} from "@clinic/database";
+import {isTransactionalEmailConfigured,sendTransactionalEmail} from "@/server/services/email-delivery.service";
 
 export type NotificationType = "appointment_requested" | "appointment_confirmed" | "appointment_cancelled" | "appointment_status_changed" | "appointment_clinician_assigned" | "appointment_reminder" | "password_reset" | "result_ready";
 export type NotificationChannel = "in_app" | "email" | "sms";
@@ -42,7 +43,7 @@ async function notificationAllowedForPatient(patientId: string | null | undefine
   }
 }
 
-function smsProviderConfigured() {
+export function isSmsProviderConfigured() {
   const provider = process.env.SMS_PROVIDER?.trim().toLowerCase();
   if (provider === "africastalking") return Boolean(process.env.SMS_API_KEY && process.env.SMS_USERNAME);
   if (provider === "twilio") return Boolean(process.env.SMS_ACCOUNT_SID && process.env.SMS_AUTH_TOKEN && process.env.SMS_SENDER_ID);
@@ -61,7 +62,6 @@ async function sendSms(phone: string, message: string): Promise<void> {
       body,
     });
     if (!response.ok) throw new Error(`Africa's Talking SMS failed: ${response.status}`);
-    return;
   }
   if (provider === "twilio") {
     const sid = process.env.SMS_ACCOUNT_SID!;
@@ -89,11 +89,10 @@ async function resolveRecipientPhone(input: NotificationInput): Promise<string |
 export async function sendNotification(input: NotificationInput) {
   const supabase = createAdminClient();
   const channel = input.channel ?? "in_app";
-  if (!(await notificationAllowedForPatient(input.recipientPatientId, channel))) return;
+  if (!(await notificationAllowedForPatient(input.recipientPatientId, channel))) return false;
   if (channel === "sms") {
-    if (!smsProviderConfigured()) return;
     const phone = await resolveRecipientPhone(input);
-    if (!phone) return;
+    const deliveryProblem = !phone ? "Recipient phone is unavailable" : !isSmsProviderConfigured() ? "SMS provider is not configured" : null;
     const now = new Date().toISOString();
     const { data: row, error } = await supabase.from("notifications").insert({
       type: input.type,
@@ -105,20 +104,24 @@ export async function sendNotification(input: NotificationInput) {
       message: input.message,
       channel,
       metadata: (input.metadata || {}) as Json,
-      status: "pending",
+      status: deliveryProblem ? "failed" : "pending",
+      error_message: deliveryProblem,
       created_at: now,
     }).select("id").single();
     if (error) { console.error("Failed to create SMS notification:", error); throw error; }
+    if (deliveryProblem || !phone) return false;
     try {
       await sendSms(phone, `${input.subject}: ${input.message}`.slice(0, 1600));
       await markNotificationSent(row.id);
+      return true;
     } catch (smsError) {
       await markNotificationFailed(row.id, smsError instanceof Error ? smsError.message : "SMS send failed");
+      return false;
     }
     return;
   }
   const now = new Date().toISOString();
-  const { error } = await supabase.from("notifications").insert({
+  const { data: row, error } = await supabase.from("notifications").insert({
     type: input.type,
     recipient_patient_id: input.recipientPatientId ?? null,
     recipient_email: input.recipientEmail ?? null,
@@ -127,14 +130,26 @@ export async function sendNotification(input: NotificationInput) {
     message: input.message,
     channel,
     metadata: (input.metadata || {}) as Json,
-    status: channel === "in_app" ? "sent" : "pending",
+    status: channel === "in_app" ? "sent" : input.recipientEmail && isTransactionalEmailConfigured() ? "pending" : "failed",
     sent_at: channel === "in_app" ? now : null,
+    error_message: channel === "email" && (!input.recipientEmail || !isTransactionalEmailConfigured()) ? (!input.recipientEmail ? "Recipient email is unavailable" : "Transactional email is not configured") : null,
     created_at: now,
-  });
+  }).select("id").single();
   if (error) {
     console.error("Failed to create notification:", error);
     throw error;
   }
+  if (channel === "email" && input.recipientEmail && isTransactionalEmailConfigured()) {
+    try {
+      await sendTransactionalEmail({ to: input.recipientEmail, subject: input.subject, text: input.message });
+      await markNotificationSent(row.id);
+      return true;
+    } catch (deliveryError) {
+      await markNotificationFailed(row.id, deliveryError instanceof Error ? deliveryError.message : "Email send failed");
+      return false;
+    }
+  }
+  return channel === "in_app";
 }
 
 export async function listPortalNotifications(patientId: string, limit = 20): Promise<PortalNotification[]> {

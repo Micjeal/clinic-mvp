@@ -5,10 +5,10 @@ import { AuthorizationError } from "@/server/errors";
 import { getSettingsContext } from "@/server/services/settings.service";
 import { updateNotificationSettingsAction } from "@/server/actions/settings.actions";
 import { SettingsBackLink } from "@/features/settings/components/settings-back-link";
+import { isTransactionalEmailConfigured } from "@/server/services/email-delivery.service";
+import { isSmsProviderConfigured } from "@/server/services/notification.service";
 
 export const metadata = { title: "Notifications · Settings" };
-
-const emailConfigured = Boolean(process.env.RESEND_API_KEY || process.env.SMTP_URL || process.env.SMTP_HOST);
 
 export default async function NotificationSettingsPage() {
   let context;
@@ -31,8 +31,9 @@ export default async function NotificationSettingsPage() {
       <StaffSection title="Delivery providers" eyebrow="Channels">
         <dl className="staff-settings-summary">
           <div><dt>In-app inbox</dt><dd>Available — stored in the patient portal</dd></div>
-          <div><dt>Email provider</dt><dd>{emailConfigured ? "Configured" : "Not configured — emails are queued but not delivered"}</dd></div>
-          <div><dt>SMS provider</dt><dd>Not configured</dd></div>
+          <div><dt>Email provider</dt><dd>{isTransactionalEmailConfigured() ? "Resend configured; delivery still requires an end-to-end check" : "Not configured — set RESEND_API_KEY and RESEND_FROM_EMAIL"}</dd></div>
+          <div><dt>SMS provider</dt><dd>{isSmsProviderConfigured() ? "Provider credentials present; delivery still requires an end-to-end check" : "Not configured — set SMS_PROVIDER and provider credentials"}</dd></div>
+          <div><dt>Reminder scheduler</dt><dd>{process.env.CRON_SECRET ? "CRON_SECRET is present; confirm the Vercel cron is deployed and invokes successfully" : "CRON_SECRET is missing; scheduled reminder requests will be rejected"}</dd></div>
         </dl>
       </StaffSection>
       <div className="staff-form-page">
@@ -52,7 +53,7 @@ export default async function NotificationSettingsPage() {
             {
               eyebrow: "Reminders",
               title: "Appointment reminders",
-              description: "Reminders are sent by a scheduled job into the patient's in-app inbox. They respect the in-app channel toggle above.",
+              description: "The scheduled reminder job records patient inbox notices and independently retries configured email/SMS channels. Confirm the cron deployment and delivery in production.",
               fields: [
                 { name: "appointment_reminders_enabled", label: "Send appointment reminders", type: "checkbox", defaultValue: s.appointment_reminders_enabled },
                 { name: "reminder_hours_before", label: "Remind hours before appointment", type: "number", min: 1, max: 168, defaultValue: s.reminder_hours_before, hint: "Each appointment is reminded once, inside this window." },

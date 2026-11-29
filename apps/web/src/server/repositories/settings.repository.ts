@@ -144,6 +144,14 @@ export async function listAuditLogs(organizationId: string, limit = 50) {
   return data ?? [];
 }
 
+export async function listAppointmentAuditLogs(organizationId: string, limit = 200) {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("audit_logs").select("id,action,entity_type,entity_id,before_data,after_data,actor_user_id,created_at")
+    .eq("organization_id", organizationId).eq("entity_type", "appointment").order("created_at", { ascending: false }).limit(limit);
+  if (error) throw error;
+  return data ?? [];
+}
+
 export async function insertAuditLog(input: {
   organizationId: string;
   actorUserId: string | null;

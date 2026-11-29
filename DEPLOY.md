@@ -147,6 +147,11 @@ In your Vercel project settings, add the following environment variables:
 | `NEXT_PUBLIC_SITE_URL` | Your production URL | `https://your-domain.vercel.app` |
 | `CLINIC_ORGANIZATION_ID` | Organization UUID from Supabase | `11111111-1111-4111-8111-111111111111` |
 | `CLINIC_DEFAULT_FACILITY_ID` | Default facility UUID from Supabase | `22222222-2222-4222-8222-222222222222` |
+| `CRON_SECRET` | Secret used to authenticate the scheduled appointment reminder route | Generate a long random value and configure it in Vercel |
+| `RESEND_API_KEY` | Server-only key for transactional email and the public contact form | Resend API key |
+| `RESEND_FROM_EMAIL` | Verified sender address used for transactional messages | `Clinic <appointments@your-domain>` |
+
+For SMS, set `SMS_PROVIDER` to `africastalking` or `twilio` and configure the matching provider credentials (`SMS_API_KEY` and `SMS_USERNAME`, or `SMS_ACCOUNT_SID` and `SMS_AUTH_TOKEN`), plus `SMS_SENDER_ID` where required. The reminder schedule is declared in the repository's `vercel.json`; confirm it is deployed for the production project and verify a cron invocation and actual email/SMS delivery after deployment. Provider credentials being present does not prove delivery.
 
 ### Important Notes
 

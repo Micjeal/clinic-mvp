@@ -133,6 +133,10 @@ export async function listPublicCliniciansWithAvailability(): Promise<PublicClin
   );
 }
 
+export async function listPublicClinicians() {
+  return listPublicDirectoryClinicians();
+}
+
 export async function findPublicClinicianProfile(slug: string) {
   const [clinician, openingHours] = await Promise.all([
     findPublicDirectoryClinician(slug),

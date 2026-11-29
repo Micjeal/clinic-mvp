@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { History, Plus } from "lucide-react";
 import Link from "next/link";
 import { Permissions } from "@clinic/permissions";
 import { AppointmentFiltersForm } from "@/features/appointments/components/appointment-filters";
@@ -23,7 +23,7 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
       eyebrow="Appointment operations"
       title="Appointments"
       description="Review appointment requests, manage clinician assignments and track visit status."
-      actions={permissions.includes(Permissions.RECEPTION_CHECKIN) ? <Link className="btn btn-primary" href="/staff/reception/walk-in"><Plus aria-hidden="true" />Register walk-in</Link> : undefined}
+      actions={<><Link className="btn btn-secondary" href="/staff/appointments/audit"><History aria-hidden="true" />History</Link>{permissions.includes(Permissions.RECEPTION_CHECKIN) ? <Link className="btn btn-primary" href="/staff/reception/walk-in"><Plus aria-hidden="true" />Register walk-in</Link> : null}</>}
       context={<div className="staff-count"><strong>{filtered.length}</strong><span>{filtered.length === 1 ? "matching appointment" : "matching appointments"}</span></div>}
     />
     <AppointmentFiltersForm appointments={appointments} filters={filters} timeZone={context.timezone} />
