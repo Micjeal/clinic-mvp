@@ -29,7 +29,7 @@ export default async function StaffAppointmentsPage({ searchParams }: { searchPa
     <AppointmentFiltersForm appointments={appointments} filters={filters} timeZone={context.timezone} />
     <section aria-label="Appointment results" className="staff-results">
       <div className="staff-appointments-list-heading"><div><p className="eyebrow">Results</p><h2>Appointment list</h2></div><span>Showing {filtered.length} of {appointments.length}</span></div>
-      <StaffAppointmentList appointments={filtered} timeZone={context.timezone} />
+      <StaffAppointmentList appointments={filtered} canAssignClinicians={permissions.includes(Permissions.APPOINTMENT_UPDATE)} timeZone={context.timezone} />
     </section>
   </div>;
 }

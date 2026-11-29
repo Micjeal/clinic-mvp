@@ -79,7 +79,7 @@ export default async function StaffAppointmentDetailPage({ params }: { params: P
         {canReadPatient ? <Link className="appointment-contact-record" href={`/staff/patients/${appointment.patient.id}`}>View full patient record <span aria-hidden="true">→</span></Link> : null}
       </section>
 
-      {canUpdate ? <StaffClinicianAssignment appointmentId={appointment.id} currentUserId={appointment.clinicianUserId} clinicians={clinicians} /> : null}
+      {canUpdate ? <div id="clinician-assignment"><StaffClinicianAssignment appointmentId={appointment.id} currentUserId={appointment.clinicianUserId} clinicians={clinicians} /></div> : null}
 
       <section className="staff-panel appointment-detail-card appointment-submission">
         <div className="staff-panel-heading"><div><p className="eyebrow">Record history</p><h2>Submitted</h2></div></div>

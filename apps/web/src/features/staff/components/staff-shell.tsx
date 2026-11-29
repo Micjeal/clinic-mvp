@@ -10,13 +10,13 @@ import { Wrench,
   ClipboardCheck,
   ChartColumn,
   ClipboardList,
+  ChevronLeft,
+  ChevronRight,
   Globe2,
   Hospital,
   LayoutDashboard,
   LogOut,
   Menu,
-  PanelLeftClose,
-  PanelLeftOpen,
   Settings,
   Stethoscope,
   FlaskConical,
@@ -32,8 +32,9 @@ import { Wrench,
   Receipt } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { staffSignOutAction } from "@/server/actions/staff-auth.actions";
+import type { ClinicWorkSummary } from "@/server/services/clinic-work.service";
 
 type Context = { name: string; role: string; organization: string; permissions?: string[]; brandColor?: string; dateFormat?: string; timeFormat?: string; locale?: string; timezone?: string };
 
@@ -55,7 +56,8 @@ function formatTopbarDate(date: Date, dateFormat: string, timeFormat: string, lo
 
 const navigation = [
   { href: "/staff", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
-  { href: "/staff/summary", label: "Summary", icon: ChartColumn, permission: "reports.read", group: "Overview" },
+  { href: "/staff/summary", label: "Summary", icon: ChartColumn, group: "Overview" },
+  { href: "/staff/clinic-work", label: "Clinic work", icon: ClipboardCheck, group: "Overview" },
   { href: "/staff/reception", label: "Reception", icon: ClipboardCheck, permission: "reception.checkin", group: "Daily operations" },
   { href: "/staff/queue", label: "Queue", icon: ClipboardList, permission: "queue.read", group: "Daily operations" },
   { href: "/staff/triage", label: "Triage", icon: Stethoscope, permission: "triage.write", group: "Daily operations" },
@@ -94,15 +96,34 @@ function initialsFromName(name: string) {
     .toUpperCase();
 }
 
-function Navigation({ close, permissions = [] }: { close?: () => void; permissions?: string[] }) {
+function Navigation({ close, permissions = [], workSummary = [] }: { close?: () => void; permissions?: string[]; workSummary?: ClinicWorkSummary }) {
   const pathname = usePathname();
+  const navRef = useRef<HTMLElement>(null);
+  const [pill, setPill] = useState({ top: 0, height: 0, visible: false });
   const items = navigation.filter((item) => !item.permission || permissions.includes(item.permission));
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    const active = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !active) { setPill((current) => ({ ...current, visible: false })); return; }
+    const update = () => {
+      const navBox = nav.getBoundingClientRect();
+      const activeBox = active.getBoundingClientRect();
+      setPill({ top: activeBox.top - navBox.top, height: activeBox.height, visible: true });
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(nav);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [pathname, permissions.length]);
   return (
-    <nav aria-label="Staff navigation" className="staff-nav">
+    <nav aria-label="Staff navigation" className="staff-nav" ref={navRef}>
+      <span aria-hidden="true" className="staff-nav__pill" style={{ height: pill.height, transform: `translateY(${pill.top}px)`, opacity: pill.visible ? 1 : 0 }} />
       {items.map((item, index) => {
         const Icon = item.icon;
         const active = item.href === "/staff" ? pathname === item.href : pathname.startsWith(item.href);
         const showGroup = index === 0 || items[index - 1].group !== item.group;
+        const work = workSummary.find((entry) => entry.href === item.href);
         return (
           <div className="staff-nav__group" key={item.href}>
             {showGroup ? <p className="staff-nav-label staff-nav-label--group">{item.group}</p> : null}
@@ -115,6 +136,8 @@ function Navigation({ close, permissions = [] }: { close?: () => void; permissio
             >
               <Icon aria-hidden="true" />
               <span>{item.label}</span>
+              {item.href === "/staff/summary" && workSummary.length ? <span className="staff-nav__badge staff-nav__badge--all" aria-label={`${workSummary.reduce((sum, entry) => sum + entry.count, 0)} clinic issues`}>{workSummary.reduce((sum, entry) => sum + entry.count, 0)}</span> : null}
+              {work && work.count > 0 ? <span className={`staff-nav__badge staff-nav__badge--${work.tone}`} aria-label={`${work.count} pending`}>{work.count}</span> : null}
             </Link>
           </div>
         );
@@ -152,7 +175,7 @@ function AccountSection({ context }: { context: Context }) {
   );
 }
 
-export function StaffShell({ children, context }: { children: React.ReactNode; context: Context }) {
+export function StaffShell({ children, context, workSummary = [] }: { children: React.ReactNode; context: Context; workSummary?: ClinicWorkSummary }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
@@ -235,6 +258,8 @@ export function StaffShell({ children, context }: { children: React.ReactNode; c
   const initials = initialsFromName(context.name);
   const pageName = pathname.startsWith("/staff/summary")
     ? "Summary"
+    : pathname.startsWith("/staff/clinic-work")
+      ? "Clinic work"
     : pathname.startsWith("/staff/appointments")
     ? "Appointments"
     : pathname.startsWith("/staff/reception")
@@ -258,7 +283,7 @@ export function StaffShell({ children, context }: { children: React.ReactNode; c
       className={`staff-surface staff-shell${collapsed ? " is-collapsed" : ""}`}
       style={context.brandColor ? ({ "--brand-accent": context.brandColor } as React.CSSProperties) : undefined}
     >
-      <aside className="staff-sidebar">
+      <aside className="staff-sidebar" data-collapsed={collapsed}>
         <div className="staff-brand-row">
           <Link aria-label={`${context.organization} staff dashboard`} className="staff-brand" href="/staff">
             <span>
@@ -277,15 +302,17 @@ export function StaffShell({ children, context }: { children: React.ReactNode; c
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             type="button"
           >
-            {collapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+            <span aria-hidden="true" className="staff-collapse-icons">
+              <span className={`staff-collapse-icon${collapsed ? " is-hidden" : ""}`}><ChevronLeft /></span>
+              <span className={`staff-collapse-icon${collapsed ? " is-visible" : " is-hidden"}`}><ChevronRight /></span>
+            </span>
           </button>
         </div>
         <div className="staff-sidebar-scroll">
-          <Navigation permissions={context.permissions} />
+          <Navigation permissions={context.permissions} workSummary={workSummary} />
         </div>
         <div className="staff-sidebar-bottom">
           <AccountSection context={context} />
-          <p className="staff-nav-label staff-nav-divider">Hospital website</p>
           <div className="staff-sidebar__footer">
             <Link href="/">
               <Globe2 aria-hidden="true" />
@@ -368,11 +395,10 @@ export function StaffShell({ children, context }: { children: React.ReactNode; c
             </button>
           </div>
           <div className="staff-sidebar-scroll">
-            <Navigation close={closeDrawer} permissions={context.permissions} />
+            <Navigation close={closeDrawer} permissions={context.permissions} workSummary={workSummary} />
           </div>
           <div className="staff-sidebar-bottom">
             <AccountSection context={context} />
-            <p className="staff-nav-label staff-nav-divider">Hospital website</p>
             <div className="staff-sidebar__footer">
               <Link href="/" onClick={closeDrawer}>
                 <Globe2 aria-hidden="true" />

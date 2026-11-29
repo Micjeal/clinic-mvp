@@ -38,7 +38,7 @@ export default async function QueuePage() {
             <span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span>
             <dl><div><dt>Department</dt><dd>{entry.departments?.name ?? "Department unavailable"}</dd></div><div><dt>Waiting</dt><dd suppressHydrationWarning><Clock3 aria-hidden="true" />{waitingSince(entry.checked_in_at)}</dd></div></dl>
             <div className="staff-form-actions">
-              {status !== "in_triage" && context.permissions?.includes("triage.write") ? <Link className="btn btn--secondary" href={`/staff/triage/${entry.id}`}>{status === "waiting_triage" ? "Open visit" : "Open encounter"}</Link> : null}
+              {status !== "in_triage" && (!isClinicalStage ? context.permissions?.includes("triage.write") : context.permissions?.includes("triage.write") || canOverride || (isAssignedClinician && canClinical)) ? <Link className="btn btn--secondary" href={`/staff/triage/${entry.id}`}>Open visit workspace</Link> : null}
               {context.permissions?.includes(permission) ? <QueueAction id={entry.id} status={entry.status as "waiting_triage" | "in_triage" | "waiting_clinician" | "with_clinician"} priority={entry.priority as "routine" | "priority" | "urgent" | "emergency"} canAct={canAct} requiresOverride={requiresOverride} /> : null}
             </div>
           </article>; })}</div> : <div className="staff-empty staff-empty--compact"><p>No patients in this stage.</p></div>}

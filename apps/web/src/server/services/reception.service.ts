@@ -6,6 +6,7 @@ import { logServerError } from "@/server/logging";
 import { canTransitionQueue, isQueuePriority, type QueuePriority, type QueueStatus } from "@clinic/shared";
 import { ValidationError, NotFoundError, AuthorizationError } from "@/server/errors";
 import { requirePermission } from "@/server/permissions/require-permission";
+import { requireStaff } from "@/server/auth/require-staff";
 import { createPatient } from "@/server/repositories/patient.repository";
 import { createEncounter, createQueueEntry, findAppointmentForCheckIn, getQueueEntry, listQueueEntries, updateQueueEntry, createVitals, validateWalkInScope, findPatientByNumber } from "@/server/repositories/reception.repository";
 import { hasRolePermission } from "@/server/repositories/staff.repository";
@@ -42,8 +43,54 @@ export async function createWalkIn(input: { patientNumber?: string; firstName?: 
 
 export async function getQueue() { const staff = await requirePermission(Permissions.QUEUE_READ); const priorityOrder: Record<string, number> = { emergency: 0, urgent: 1, priority: 2, routine: 3 }; const entries = await listQueueEntries(staff.membership.organization_id, staff.membership.primary_facility_id ?? undefined); return entries.sort((a, b) => (priorityOrder[a.priority] ?? 9) - (priorityOrder[b.priority] ?? 9) || new Date(a.checked_in_at).getTime() - new Date(b.checked_in_at).getTime()); }
 export async function getTriageQueueEntry(id: string) { const staff = await requirePermission(Permissions.TRIAGE_WRITE); return getQueueEntry(id, staff.membership.organization_id); }
+export async function getVisitQueueEntry(id: string) {
+  const staff = await requireStaff();
+  const [canTriage, canClinical, canOverride] = await Promise.all([
+    hasRolePermission(staff.membership.role_id, Permissions.TRIAGE_WRITE),
+    hasRolePermission(staff.membership.role_id, Permissions.QUEUE_CLINICAL),
+    hasRolePermission(staff.membership.role_id, Permissions.QUEUE_OVERRIDE),
+  ]);
+  if (!canTriage && !canClinical && !canOverride) throw new AuthorizationError("You do not have permission to open this visit.");
+  const entry = await getQueueEntry(id, staff.membership.organization_id);
+  if (entry && !canTriage && !canOverride && entry.encounters?.clinician_user_id !== staff.user.id) throw new AuthorizationError("Only the assigned clinician can open this clinical visit.");
+  return entry;
+}
 export async function getTriageQueue() { const staff = await requirePermission(Permissions.TRIAGE_WRITE); const entries = await listQueueEntries(staff.membership.organization_id, staff.membership.primary_facility_id ?? undefined); return entries.filter((entry) => entry.status === "waiting_triage" || entry.status === "in_triage"); }
 const CLINICAL_QUEUE_TARGETS = new Set<QueueStatus>(["with_clinician", "completed"]);
+
+export async function requireInvestigationResultsBeforeCompletion(organizationId: string, encounterId: string) {
+  const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
+  const [labResult, imagingResult] = await Promise.all([
+    admin.from("lab_orders").select("id,status,lab_order_items(id,status,lab_results(approved_at))").eq("organization_id", organizationId).eq("encounter_id", encounterId),
+    admin.from("imaging_orders").select("id,status,imaging_reports(status,approved_at)").eq("organization_id", organizationId).eq("encounter_id", encounterId),
+  ]);
+  if (labResult.error) throw labResult.error;
+  if (imagingResult.error) throw imagingResult.error;
+
+  const pendingLab = (labResult.data ?? []).filter((order) => {
+    if (["cancelled", "void"].includes(order.status)) return false;
+    const items = (order.lab_order_items ?? []) as { status?: string; lab_results?: { approved_at?: string | null }[] | null }[];
+    return order.status !== "completed" || !items.length || items.some((item) => item.status !== "cancelled" && (item.status !== "completed" || !(item.lab_results ?? []).some((result) => result.approved_at)));
+  });
+  const pendingImaging = (imagingResult.data ?? []).filter((order) => {
+    if (["cancelled", "void"].includes(order.status)) return false;
+    const reports = (order.imaging_reports ?? []) as { status?: string; approved_at?: string | null }[];
+    return order.status !== "completed" || !reports.some((report) => report.status === "final" && report.approved_at);
+  });
+
+  if (pendingLab.length || pendingImaging.length) {
+    const details = [pendingLab.length ? `${pendingLab.length} lab order${pendingLab.length === 1 ? "" : "s"}` : "", pendingImaging.length ? `${pendingImaging.length} imaging report${pendingImaging.length === 1 ? "" : "s"}` : ""].filter(Boolean).join(" and ");
+    throw new ValidationError(`This consultation is still open. Wait for ${details} to be completed and approved, review the results, then finish the visit.`);
+  }
+}
+
+export async function requireAppointmentResultsBeforeCompletion(organizationId: string, appointmentId: string) {
+  const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
+  const { data: encounter, error } = await admin.from("encounters").select("id").eq("organization_id", organizationId).eq("appointment_id", appointmentId).maybeSingle();
+  if (error) throw error;
+  if (!encounter?.id) throw new ValidationError("This appointment has no linked clinic visit to complete.");
+  await requireInvestigationResultsBeforeCompletion(organizationId, encounter.id);
+}
 
 export async function transitionQueue(id: string, nextStatus: QueueStatus, priority?: QueuePriority, options?: { overrideReason?: string }) {
   const staff = await requirePermission(nextStatus === "in_triage" || nextStatus === "waiting_clinician" ? Permissions.TRIAGE_WRITE : Permissions.QUEUE_MANAGE);
@@ -67,6 +114,10 @@ export async function transitionQueue(id: string, nextStatus: QueueStatus, prior
     if (isClinicalOverride && !options?.overrideReason?.trim()) {
       throw new ValidationError("A reason is required when completing a visit on behalf of the assigned clinician.");
     }
+  }
+
+  if (nextStatus === "completed" && current.encounters?.id) {
+    await requireInvestigationResultsBeforeCompletion(staff.membership.organization_id, current.encounters.id);
   }
 
   const now = new Date().toISOString();
