@@ -33,7 +33,7 @@ export default async function StaffDashboardPage() {
     permissions.includes("department.manage") ? { href: "/staff/departments/new", label: "Add department", description: "Extend the care catalogue", icon: Building } : null,
   ].filter((action): action is NonNullable<typeof action> => action !== null);
 
-  return <div className="staff-page">
+  return <div className="staff-page staff-dashboard">
     <StaffPageHeader
       eyebrow={`${context.organization} · ${dateLabel}`}
       title={`${greeting}, ${context.name.split(" ")[0]}`}
@@ -46,20 +46,15 @@ export default async function StaffDashboardPage() {
       <StaffKpiCard icon={CalendarDays} label="Appointments today" value={ops.todayAppointments} hint={`of ${ops.totalAppointments} on record`} tone="blue" href="/staff/appointments" />
       <StaffKpiCard icon={ClipboardList} label="Patients waiting" value={ops.patientsWaiting} hint="waiting for triage or clinician" tone={ops.patientsWaiting > 0 ? "amber" : "green"} href={permissions.includes("queue.read") ? "/staff/queue" : undefined} />
       <StaffKpiCard icon={CheckCircle2} label="Completed today" value={ops.completedToday} hint="consultations finished" tone="green" />
-      <StaffKpiCard icon={Clock3} label="Avg. waiting time" value={ops.avgWaitMinutes == null ? "—" : `${ops.avgWaitMinutes} min`} hint="across active queue entries" tone="violet" href={permissions.includes("queue.read") ? "/staff/queue" : undefined} />
+      <StaffKpiCard icon={Clock3} label="Avg. waiting time" value={ops.avgWaitMinutes == null ? "—" : `${ops.avgWaitMinutes} min`} hint="awaiting triage or clinician" tone="violet" href={permissions.includes("queue.read") ? "/staff/queue" : undefined} />
     </section>
 
     <div className="staff-dash-grid">
-      <div className="staff-dash-main">
-        <TodaySchedule items={dashboard.today} timeZone={context.timezone} />
-      </div>
-      <aside className="staff-dash-side">
-        <AttentionPanel items={dashboard.attention} timeZone={context.timezone} />
-        {permissions.includes("queue.read") ? <QueueSnapshot entries={queueResult as QueueSnapshotEntry[]} now={now.getTime()} /> : null}
-      </aside>
+      <TodaySchedule items={dashboard.today} timeZone={context.timezone} />
+      <AttentionPanel items={dashboard.attention} timeZone={context.timezone} />
+      <RecentAppointments items={dashboard.recent.slice(0, 8)} timeZone={context.timezone} />
+      {permissions.includes("queue.read") ? <QueueSnapshot entries={queueResult as QueueSnapshotEntry[]} now={now.getTime()} /> : null}
     </div>
-
-    <RecentAppointments items={dashboard.recent.slice(0, 8)} timeZone={context.timezone} />
 
     <StaffQuickActions actions={quickActions} />
   </div>;

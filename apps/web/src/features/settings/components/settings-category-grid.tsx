@@ -56,7 +56,11 @@ export function SettingsCategoryGrid({ categories }: { categories: SettingsCateg
   }, [categories, query]);
 
   return (
-    <div className="staff-settings-browser">
+    <section aria-labelledby="settings-categories-title" className="staff-settings-browser">
+      <div className="staff-settings-browser__heading">
+        <div><p className="eyebrow">Configuration</p><h2 id="settings-categories-title">Settings categories</h2><p>Choose an area to review or update.</p></div>
+        <span>{categories.length} areas</span>
+      </div>
       <div className="staff-settings-searchbar">
         <label className="staff-settings-search">
           <Search aria-hidden="true" />
@@ -74,7 +78,7 @@ export function SettingsCategoryGrid({ categories }: { categories: SettingsCateg
           ) : null}
         </label>
         {query.trim() ? (
-          <p className="staff-settings-search__meta">
+          <p aria-live="polite" className="staff-settings-search__meta">
             {filtered.length} {filtered.length === 1 ? "result" : "results"} for “{query.trim()}”
           </p>
         ) : null}
@@ -98,9 +102,9 @@ export function SettingsCategoryGrid({ categories }: { categories: SettingsCateg
       ) : (
         <div className="staff-empty staff-directory-empty">
           <h2>No matching settings</h2>
-          <p>Try a different search term, or browse the categories below.</p>
+          <p>Try another search term or clear the search to see all settings categories.</p>
         </div>
       )}
-    </div>
+    </section>
   );
 }

@@ -26,7 +26,6 @@ export function buildStaffDashboard(appointments:StaffAppointment[],input:{now?:
   };
 }
 
-const activeQueueStatuses=new Set(["waiting_triage","in_triage","waiting_clinician","with_clinician"]);
 const waitingQueueStatuses=new Set(["waiting_triage","waiting_clinician"]);
 
 export type OpsQueueEntry={status:string;checked_in_at:string};
@@ -34,7 +33,7 @@ export type OpsQueueEntry={status:string;checked_in_at:string};
 export function buildOpsMetrics(appointments:StaffAppointment[],queue:OpsQueueEntry[],input:{now?:Date;timeZone:string}){
   const now=input.now??new Date(),today=localDateKey(now.toISOString(),input.timeZone);
   const isToday=(value:string)=>localDateKey(value,input.timeZone)===today;
-  const activeWaits=queue.filter(entry=>activeQueueStatuses.has(entry.status)).map(entry=>Math.max(0,(now.getTime()-new Date(entry.checked_in_at).getTime())/60000));
+  const activeWaits=queue.filter(entry=>waitingQueueStatuses.has(entry.status)).map(entry=>Math.max(0,(now.getTime()-new Date(entry.checked_in_at).getTime())/60000));
   return {
     totalAppointments:appointments.length,
     todayAppointments:appointments.filter(item=>isToday(item.scheduledStart)).length,

@@ -26,13 +26,13 @@ export default async function SettingsPage() {
   const updated = effective.updated_at ? new Date(effective.updated_at).toLocaleString("en-UG", { dateStyle: "medium", timeStyle: "short" }) : null;
 
   return (
-    <div className="staff-page">
+    <div className="staff-page staff-settings-page">
       <StaffPageHeader
         eyebrow="Administration"
         title="Settings"
         description="Configure how Hospica schedules appointments, notifies patients, brands the workspace and records administrative changes."
       />
-      <StaffSection title="Workspace summary" eyebrow="Overview">
+      <StaffSection title="Workspace summary" description="Current organization defaults and notification settings." eyebrow="At a glance">
         <dl className="staff-settings-summary">
           <div><dt>Organization</dt><dd>{organization.name}</dd></div>
           <div><dt>Currency</dt><dd>{organization.currency_code}</dd></div>

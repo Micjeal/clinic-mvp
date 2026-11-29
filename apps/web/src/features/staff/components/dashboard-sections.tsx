@@ -110,17 +110,16 @@ export function QueueSnapshot({ entries, now }: { entries: QueueSnapshotEntry[];
 }
 
 export function RecentAppointments({ items, timeZone }: { items: StaffAppointment[]; timeZone: string }) {
-  return <section className="staff-panel staff-dash-panel">
+  return <section className="staff-panel staff-dash-panel staff-dashboard-recent">
     <div className="staff-panel-heading">
       <div><p className="eyebrow">Latest activity</p><h2>Recent appointments <span className="staff-panel-count">{items.length}</span></h2></div>
       <Link className="staff-panel-link" href="/staff/appointments">View all <ArrowRight aria-hidden="true" /></Link>
     </div>
     {items.length ? <>
       <div className="staff-dashboard-table"><table className="staff-table">
-        <thead><tr><th scope="col">Patient</th><th scope="col">Reference</th><th scope="col">Department</th><th scope="col">Clinician</th><th scope="col">Scheduled</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
+        <thead><tr><th scope="col">Patient</th><th scope="col">Department</th><th scope="col">Clinician</th><th scope="col">Scheduled</th><th scope="col">Status</th><th scope="col"><span className="sr-only">Action</span></th></tr></thead>
         <tbody>{items.map((item) => <tr key={item.id}>
           <td><div className="staff-cell-stack"><strong>{item.patient.name}</strong><small>{item.patient.number}</small></div></td>
-          <td><code className="staff-ref">{item.id.slice(0, 8).toUpperCase()}</code></td>
           <td>{item.department.name}</td>
           <td>{item.clinician?.name ?? "Unassigned"}</td>
           <td>{formatAppointmentDateTime(item.scheduledStart, timeZone)}</td>
