@@ -4,11 +4,10 @@ import { StaffPageHeader, StaffSection } from "@/features/staff/components/staff
 import { AuthorizationError } from "@/server/errors";
 import { getSettingsContext } from "@/server/services/settings.service";
 import { SettingsBackLink } from "@/features/settings/components/settings-back-link";
+import { isTransactionalEmailConfigured } from "@/server/services/email-delivery.service";
+import { isSmsProviderConfigured } from "@/server/services/notification.service";
 
 export const metadata = { title: "Integrations · Settings" };
-
-const emailConfigured = Boolean(process.env.RESEND_API_KEY || process.env.SMTP_URL || process.env.SMTP_HOST);
-const smsConfigured = Boolean(process.env.TWILIO_ACCOUNT_SID || process.env.AFRICASTALKING_API_KEY);
 
 export default async function IntegrationsSettingsPage() {
   let context;
@@ -20,8 +19,8 @@ export default async function IntegrationsSettingsPage() {
   }
 
   const integrations = [
-    { icon: Mail, name: "Email delivery", status: emailConfigured ? "Configured" : "Not configured", detail: emailConfigured ? "Provider credentials are present in the deployment environment." : "Appointment emails are queued as pending until an email provider (e.g. Resend or SMTP) is configured." },
-    { icon: MessageSquare, name: "SMS delivery", status: smsConfigured ? "Configured" : "Not configured", detail: smsConfigured ? "SMS provider credentials are present." : "No SMS provider is connected. SMS notifications are not sent." },
+    { icon: Mail, name: "Transactional email", status: isTransactionalEmailConfigured() ? "Configured" : "Not configured", detail: isTransactionalEmailConfigured() ? "Resend credentials and sender are present. Delivery still needs an end-to-end test." : "Set RESEND_API_KEY and RESEND_FROM_EMAIL to send appointment and contact emails." },
+    { icon: MessageSquare, name: "SMS delivery", status: isSmsProviderConfigured() ? "Configured" : "Not configured", detail: isSmsProviderConfigured() ? "The selected SMS provider credentials are present. Delivery still needs an end-to-end test." : "Set SMS_PROVIDER and its matching credentials to send SMS notifications." },
     { icon: HardDrive, name: "File storage", status: "Active", detail: "Supabase Storage hosts clinician photos and the organization logo." },
   ];
 

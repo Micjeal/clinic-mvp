@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 const mobileGroups = [
   { label: "About", links: [{ label: "About us", href: "/about" }, { label: "Our facilities", href: "/facilities" }] },
   { label: "Care & services", links: [{ label: "Departments", href: "/departments" }, { label: "Services", href: "/services" }] },
-  { label: "Patients & visitors", links: [{ label: "Book an appointment", href: "/appointments" }, { label: "Frequently asked questions", href: "/#faq" }, { label: "Contact", href: "/contact" }] },
+  { label: "Patients & visitors", links: [{ label: "Book an appointment", href: "/appointments" }, { label: "Search the site", href: "/search" }, { label: "Frequently asked questions", href: "/#faq" }, { label: "Contact", href: "/contact" }] },
 ] as const;
 
 export function MobileNavigation() {

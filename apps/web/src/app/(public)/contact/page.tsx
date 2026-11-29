@@ -6,6 +6,7 @@ import { site } from "@/config/site";
 import { contactLabel, isPlaceholderValue, safeFacilityLocation, safeFacilityName } from "@/lib/public-content";
 import { getPublicFacilities } from "@/server/services/facility.service";
 import { getPublicOrganizationProfile } from "@/server/services/settings.service";
+import { ContactForm } from "@/components/forms/contact-form";
 
 export const metadata = { title: "Contact" };
 
@@ -31,6 +32,7 @@ export default async function ContactPage() {
           {contactCards.map((card) => { const Icon = card.icon; const content = <><span className="icon-box"><Icon aria-hidden="true" /></span><div><h2>{card.title}</h2><p>{card.value}</p></div></>; return card.href ? <a className="contact-card" href={card.href} key={card.title}>{content}</a> : <article className="contact-card" key={card.title}>{content}</article>; })}
         </div>
       </section>
+      <section className="section section--soft"><div className="site-container contact-form-layout"><div className="section-heading"><p className="eyebrow">Send a message</p><h2>How can we help?</h2><p>Your message goes to the clinic contact email. Please do not include urgent or sensitive medical information in this form.</p></div><ContactForm /></div></section>
       <section className="section section--soft">
         <div className="site-container">
           <div className="section-heading"><p className="eyebrow">Facilities</p><h2>Public care locations.</h2><p>Only configured public facility information is shown.</p></div>
