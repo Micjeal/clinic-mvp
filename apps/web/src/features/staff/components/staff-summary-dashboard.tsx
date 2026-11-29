@@ -2,7 +2,7 @@
 
 import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, ClipboardList, Download, FileText, Plus, Search, SlidersHorizontal, Wallet } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type Payment = {
   id: string;
@@ -72,8 +72,20 @@ function paymentStatus(status: string) {
 
 function SummaryTabs() {
   const [active, setActive] = useState("summary-overview");
+  useEffect(() => {
+    const sections = tabs.map((tab) => document.getElementById(tab.target)).filter((section): section is HTMLElement => section instanceof HTMLElement);
+    const initialTarget = window.location.hash.slice(1);
+    if (tabs.some((tab) => tab.target === initialTarget)) setActive(initialTarget);
+    if (!("IntersectionObserver" in window) || sections.length === 0) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActive(visible.target instanceof HTMLElement ? visible.target.id : "summary-overview");
+    }, { rootMargin: "-18% 0px -58% 0px", threshold: [0, .2, .45, .7] });
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
   return <nav aria-label="Summary sections" className="summary-tabs">
-    {tabs.map((tab) => <a aria-current={active === tab.target ? "page" : undefined} className={active === tab.target ? "is-active" : ""} href={`#${tab.target}`} key={tab.target} onClick={() => setActive(tab.target)}>{tab.label}</a>)}
+    {tabs.map((tab) => <a aria-current={active === tab.target ? "location" : undefined} className={active === tab.target ? "is-active" : ""} href={`#${tab.target}`} key={tab.target} onClick={() => setActive(tab.target)}>{tab.label}</a>)}
     <Link className="summary-tabs__reports" href="/staff/reports">Reports <ArrowUpRight aria-hidden="true" /></Link>
   </nav>;
 }
