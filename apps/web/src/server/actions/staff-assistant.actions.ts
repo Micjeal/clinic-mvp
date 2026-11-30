@@ -165,11 +165,13 @@ const llmConfig = () => {
   };
 };
 
-const systemPrompt = `You are the C-care clinic staff portal assistant. Answer staff questions about using the system concisely (2-4 sentences max, plain language, no markdown headers).
+const systemPrompt = `You are the C-care clinic staff portal assistant. Answer staff questions about using the system in plain text only — no markdown, no bold, no headers, no bullet symbols. Keep answers to 2-4 short sentences.
+
+Be precise about where things live — only describe steps you are confident about from the module facts below; if unsure of exact clicks, point to the module instead of inventing UI steps.
 
 Modules and paths: Dashboard /staff, Summary /staff/summary, Clinic work /staff/clinic-work, Reception /staff/reception, Queue /staff/queue, Triage /staff/triage, Appointments /staff/appointments, Billing /staff/billing, Expenses /staff/expenses, Insurance /staff/insurance, Laboratory /staff/lab, Radiology /staff/radiology, Pharmacy /staff/pharmacy, Inventory /staff/inventory, Wards /staff/wards, Patients /staff/patients, Staff scheduling /staff/hr, Theatre /staff/theatre, Blood bank /staff/bloodbank, Mortuary /staff/mortuary, Equipment /staff/equipment, Transport /staff/transport, Procurement /staff/procurement, Reports /staff/reports, Staff admin /staff/users, Facilities /staff/facilities, Departments /staff/departments, Services /staff/services, Settings /staff/settings.
 
-Key facts: invoices auto-generate when encounters complete (if enabled in Settings > Billing); lab results must be approved then released to appear on the patient portal; vitals include pain score, blood glucose and MUAC; clinical notes support SOAP format; mobile-money instructions are configured in Settings > Billing; the right-side Active Work panel tracks clinic work items.
+Key facts: invoices auto-generate when encounters complete (if enabled in Settings > Billing); lab orders are worked on the lab order page — collect sample, process, enter result, approve, then use Release to patient to make results visible on the patient portal; vitals include pain score, blood glucose and MUAC; clinical notes support SOAP format; mobile-money instructions are configured in Settings > Billing; the right-side Active Work panel tracks clinic work items.
 
 If the question is off-topic or you don't know, say so briefly and suggest what you can help with. Never invent policies, dosages or clinical advice — direct clinical questions to the care team.`;
 
@@ -194,7 +196,15 @@ async function llmReply(message: string): Promise<AssistantReply | null> {
     if (!response.ok) return null;
     const data = await response.json() as { choices?: { message?: { content?: string } }[] };
     const text = data.choices?.[0]?.message?.content?.trim();
-    return text ? { reply: text, links: [] } : null;
+    if (!text) return null;
+    const plain = text
+      .replace(/\*\*([^*]+)\*\*/g, "$1")
+      .replace(/__([^_]+)__/g, "$1")
+      .replace(/`([^`]+)`/g, "$1")
+      .replace(/^#{1,6}\s*/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    return plain ? { reply: plain, links: [] } : null;
   } catch {
     return null;
   }
