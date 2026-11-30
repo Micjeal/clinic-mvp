@@ -87,6 +87,19 @@ export async function getAvailableBookingSlots(input: BookingSlotInput) {
   return [...new Map(matches.map(({ startsAt, endsAt }) => [startsAt, { startsAt, endsAt }])).values()];
 }
 
+export async function getUpcomingBookingSlots(input: Omit<BookingSlotInput, "date">, days = 14) {
+  const facility = await findPublicFacility(input.facilityId);
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: facility.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  const [y, m, d] = today.split("-").map(Number);
+  const out: { date: string; slots: { startsAt: string; endsAt: string }[] }[] = [];
+  for (let i = 0; i < days && out.length < 5; i++) {
+    const date = new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10);
+    const slots = await getAvailableBookingSlots({ ...input, date });
+    if (slots.length) out.push({ date, slots: slots.slice(0, 12) });
+  }
+  return out;
+}
+
 export async function resolveGeneratedBookingSlot(input: BookingSlotInput, scheduledStart: string) {
   const matches = await generatedSlotMatches(input);
   return matches.find((slot) => slot.startsAt === scheduledStart) ?? null;

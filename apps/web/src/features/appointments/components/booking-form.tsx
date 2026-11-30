@@ -4,7 +4,7 @@ import type { Tables } from "@clinic/database";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useActionState, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
-import { createAppointmentAction, getAvailableAppointmentSlots } from "@/server/actions/appointment.actions";
+import { createAppointmentAction, getUpcomingAppointmentSlots } from "@/server/actions/appointment.actions";
 import {
   clinicianIsCompatible,
   filterPortalServices,
@@ -86,6 +86,7 @@ export function BookingForm({
       : "",
   );
   const [slots, setSlots] = useState<Slot[]>(initialSlots);
+  const [dayGroups, setDayGroups] = useState<{ date: string; slots: Slot[] }[]>([]);
   const [reason, setReason] = useState("");
   const [search, setSearch] = useState("");
   const [error, setError] = useState(initialError);
@@ -124,25 +125,29 @@ export function BookingForm({
     setError(`${clinician.displayName} is not available for that selection. Choose another Doctor.`);
   }
 
-  function loadSlots() {
-    if (!facilityId || !departmentId || !serviceId || !date) {
-      setError("Choose a location, department, service and date first.");
+  function loadUpcoming() {
+    if (!facilityId || !departmentId || !serviceId) {
+      setError("Choose a location, department and service first.");
       return;
     }
     setError("");
     startLoading(async () => {
-      const result = await getAvailableAppointmentSlots({
+      const result = await getUpcomingAppointmentSlots({
         facilityId,
         departmentId,
-        serviceId,
+        serviceId: serviceId || undefined,
         clinicianSlug: clinicianId || undefined,
-        date,
       });
-      setSlots(result.slots);
+      setDayGroups(result.days ?? []);
       setScheduledStart("");
       if (result.error) setError(result.error);
     });
   }
+
+  useEffect(() => {
+    if (step === 5 && !dayGroups.length && !loading) loadUpcoming();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
 
   function next() {
     const valid = step === 1 ? Boolean(facilityId)
@@ -189,7 +194,7 @@ export function BookingForm({
 
         {step === 4 ? <fieldset><legend>Choose your doctor</legend><input className="portal-booking-search" onChange={(e) => setSearch(e.target.value)} placeholder="Search doctors…" type="search" value={search} /><div className="portal-choice-grid"><label className={`portal-choice ${!clinicianId ? "is-selected" : ""}`}><input checked={!clinicianId} onChange={() => { setClinicianId(""); resetDate(); }} type="radio" name="doctor_choice" /><span><strong>Any available doctor</strong><small>Get the earliest eligible appointment.</small></span></label>{visibleClinicians.map((item) => <label className={`portal-choice ${clinicianId === item.key ? "is-selected" : ""}`} key={item.key}><input checked={clinicianId === item.key} onChange={() => { setClinicianId(item.key); resetDate(); }} type="radio" name="doctor_choice" /><span><strong>{item.displayName}</strong><small>{item.professionalTitle || "Eligible clinician"}</small></span></label>)}</div></fieldset> : null}
 
-        {step === 5 ? <fieldset><legend>Choose an available date and time</legend><label>Preferred date<input type="date" min={minDate} value={date} onChange={(event) => { setDate(event.target.value); setScheduledStart(""); setSlots([]); }} required /></label><button className="btn btn--secondary" disabled={loading || !date} onClick={loadSlots} type="button">{loading ? "Checking availability…" : "Find available times"}</button>{slots.length ? <div aria-label="Available appointment times" className="portal-slot-grid" role="radiogroup">{slots.map((slot) => <label className={`portal-slot ${scheduledStart === slot.startsAt ? "is-selected" : ""}`} key={slot.startsAt}><input checked={scheduledStart === slot.startsAt} name="slot_choice" onChange={() => setScheduledStart(slot.startsAt)} type="radio" /><span>{displayTime(slot.startsAt, facility?.timezone)}</span></label>)}</div> : date && !loading ? <p className="portal-booking-empty">No appointment times are available on this date. Choose another date or Doctor.</p> : null}<label>Reason for your request<textarea maxLength={500} onChange={(event) => setReason(event.target.value)} rows={4} value={reason} /></label><p className="portal-booking-notice">Only currently generated appointment times can be submitted. The clinic will review your request.</p></fieldset> : null}
+        {step === 5 ? <fieldset><legend>Choose an available time</legend>{loading ? <p className="portal-booking-empty">Checking availability…</p> : null}{!loading && !dayGroups.length ? <p className="portal-booking-empty">No appointment times are available in the next two weeks. Try another doctor or check back later.</p> : null}{dayGroups.map((group) => <div className="portal-slot-day" key={group.date}><p className="portal-slot-day__label">{new Intl.DateTimeFormat("en-UG", { weekday: "long", day: "numeric", month: "long", timeZone: facility?.timezone || undefined }).format(new Date(`${group.date}T12:00:00Z`))}</p><div aria-label="Available appointment times" className="portal-slot-grid" role="radiogroup">{group.slots.map((slot) => <label className={`portal-slot ${scheduledStart === slot.startsAt ? "is-selected" : ""}`} key={slot.startsAt}><input checked={scheduledStart === slot.startsAt} name="slot_choice" onChange={() => { setScheduledStart(slot.startsAt); setDate(group.date); }} type="radio" /><span>{displayTime(slot.startsAt, facility?.timezone)}</span></label>)}</div></div>)}<label>Reason for your request<textarea maxLength={500} onChange={(event) => setReason(event.target.value)} rows={4} value={reason} /></label><p className="portal-booking-notice">Only currently generated appointment times can be submitted. The clinic will review your request.</p></fieldset> : null}
 
         {step === 6 ? <fieldset><legend>Review appointment request</legend><dl className="portal-booking-review"><div><dt>Location</dt><dd>{facility?.name}</dd></div><div><dt>Department</dt><dd>{department?.name}</dd></div><div><dt>Service</dt><dd>{service?.name}</dd></div><div><dt>Doctor</dt><dd>{clinician?.displayName || "Any available doctor"}</dd></div><div><dt>Date and time</dt><dd>{scheduledStart ? new Intl.DateTimeFormat("en-UG", { dateStyle: "medium", timeStyle: "short", timeZone: facility?.timezone || undefined }).format(new Date(scheduledStart)) : "Not selected"}</dd></div>{patient ? <div><dt>Patient</dt><dd>{patient.name}{patient.patientNumber ? ` · ${patient.patientNumber}` : ""}</dd></div> : null}</dl><p className="portal-booking-notice">{isPublic ? "Sign in or create a patient account to submit this selected time securely." : "Submitting creates a requested appointment. It is not confirmed until the clinic responds."}</p></fieldset> : null}
 

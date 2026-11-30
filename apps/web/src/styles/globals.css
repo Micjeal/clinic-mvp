@@ -5908,3 +5908,7 @@ img { max-width: 100%; }
 .staff-appointment-clinician-cell > a:hover, .staff-appointment-assign-link:hover { text-decoration: underline; }
 .staff-appointment-assign-link { grid-column: 1/-1; min-height: 2.25rem; }
 .staff-appointment-assign-link svg { width: .85rem; height: .85rem; }
+
+/* Upcoming slot day groups */
+.portal-slot-day { margin-bottom: 1rem; }
+.portal-slot-day__label { margin: 0 0 .5rem; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--slate-600); }
