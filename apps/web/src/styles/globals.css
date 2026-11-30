@@ -6321,7 +6321,7 @@ img { max-width: 100%; }
 .staff-aw__done svg { width: .8rem; height: .8rem; }
 .staff-aw__more { display: inline-flex; align-items: center; gap: .25rem; margin-top: .7rem; font-size: .76rem; font-weight: 700; color: #0D9488; text-decoration: none; }
 .staff-aw__more svg { width: .8rem; height: .8rem; }
-.staff-aw__links { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .45rem; }
+.staff-aw__links { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: .45rem; max-height: 12.5rem; overflow-y: auto; padding-right: .15rem; scrollbar-width: thin; }
 .staff-aw__links a { display: flex; align-items: center; justify-content: center; padding: .55rem .4rem; border: 1px solid #E2E8F0; border-radius: 9px; background: #fff; font-size: .76rem; font-weight: 700; color: #334155; text-decoration: none; transition: border-color .15s, color .15s, background .15s; }
 .staff-aw__links a:hover { border-color: #5EEAD4; color: #0F766E; background: #F0FDFA; }
 .staff-aw__footer { padding: .6rem 1.15rem; border-top: 1px solid #F1F5F9; font-size: .68rem; color: #94A3B8; display: flex; align-items: center; gap: .4rem; }
