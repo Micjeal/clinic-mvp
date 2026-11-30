@@ -44,14 +44,15 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
     admin.from("vitals").select("temperature_c,pulse_bpm,respiratory_rate,systolic_bp,diastolic_bp,oxygen_saturation,weight_kg,height_cm,notes,recorded_at").eq("encounter_id", encounterId).order("recorded_at", { ascending: false }).limit(1),
   ]);
   const latestVitals = vitalsRows?.[0] ?? null;
+  const asArray = <T,>(value: T | T[] | null | undefined): T[] => (value == null ? [] : Array.isArray(value) ? value : [value]);
   const investigations = [
     ...(labOrders ?? []).map((order) => {
-      const items = (order.lab_order_items ?? []) as { status?: string; lab_results?: { approved_at?: string | null }[] | null }[];
-      const ready = order.status === "completed" && items.length > 0 && items.every((item) => item.status === "cancelled" || (item.status === "completed" && (item.lab_results ?? []).some((result) => result.approved_at)));
+      const items = asArray(order.lab_order_items as { status?: string; lab_results?: { approved_at?: string | null } | { approved_at?: string | null }[] | null }[] | { status?: string; lab_results?: unknown } | null);
+      const ready = order.status === "completed" && items.length > 0 && items.every((item) => item.status === "cancelled" || (item.status === "completed" && asArray(item.lab_results as { approved_at?: string | null } | { approved_at?: string | null }[] | null).some((result) => result.approved_at)));
       return { ...order, kind: "Lab" as const, displayStatus: order.status === "cancelled" ? "Cancelled" : ready ? "Results approved" : "Results pending", ready, href: `/staff/lab/orders/${order.id}` };
     }),
     ...(imagingOrders ?? []).map((order) => {
-      const reports = (order.imaging_reports ?? []) as { status?: string; approved_at?: string | null }[];
+      const reports = asArray(order.imaging_reports as { status?: string; approved_at?: string | null } | { status?: string; approved_at?: string | null }[] | null);
       const ready = order.status === "completed" && reports.some((report) => report.status === "final" && report.approved_at);
       return { ...order, kind: "Imaging" as const, displayStatus: order.status === "cancelled" ? "Cancelled" : ready ? "Report approved" : "Report pending", ready, href: `/staff/radiology/orders/${order.id}` };
     }),
