@@ -2,14 +2,16 @@
 
 import { useState, useTransition } from "react";
 import { approveLabResultServerAction, collectSampleAction, processItemAction, saveLabResultAction, setLabResultVisibilityAction } from "@/server/actions/lab.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 export function LabItemActions({ itemId, orderId, itemStatus, canWrite }: { itemId: string; orderId: string; itemStatus: string; canWrite: boolean }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   const run = (fn: () => Promise<{ error?: string }>) => startTransition(async () => {
     const result = await fn();
     setMessage(result.error ?? "");
-    if (!result.error) window.location.reload();
+    if (!result.error) refresh();
   });
   if (!canWrite || ["completed", "cancelled"].includes(itemStatus)) return message ? <span className="staff-table-empty">{message}</span> : null;
   return (
@@ -34,13 +36,14 @@ export function LabResultForm({ itemId, orderId, patientId, unit, referenceRange
 }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   if (approved) return <span className="lab-flag lab-flag--normal lab-flag--approved">Approved</span>;
   if (readOnly) return <span className="staff-table-sub">{result ? "Result pending approval" : "Awaiting sample"}</span>;
   return (
     <form action={(formData) => startTransition(async () => {
       const outcome = await saveLabResultAction(null, formData);
       setMessage(outcome.error ?? "Result saved.");
-      if (!outcome.error) window.location.reload();
+      if (!outcome.error) refresh();
     })} className="staff-form-grid lab-result-form">
       <input name="item_id" type="hidden" value={itemId} />
       <input name="order_id" type="hidden" value={orderId} />
@@ -60,12 +63,13 @@ export function LabResultForm({ itemId, orderId, patientId, unit, referenceRange
 export function ReleaseResultButton({ resultId, orderId, visible }: { resultId: string; orderId: string; visible: boolean }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   return (
     <span style={{ display: "inline-flex", gap: ".4rem", alignItems: "center", flexWrap: "wrap" }}>
       <button className="btn btn--secondary btn--compact" disabled={pending} onClick={() => startTransition(async () => {
         const outcome = await setLabResultVisibilityAction(resultId, orderId, !visible);
         setMessage(outcome.error ?? "");
-        if (!outcome.error) window.location.reload();
+        if (!outcome.error) refresh();
       })} type="button">{pending ? "Saving…" : visible ? "Hide from patient" : "Release to patient"}</button>
       {message ? <span className="staff-table-empty">{message}</span> : null}
     </span>
@@ -75,12 +79,13 @@ export function ReleaseResultButton({ resultId, orderId, visible }: { resultId: 
 export function ApproveResultButton({ resultId, orderId }: { resultId: string; orderId: string }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   return (
     <span style={{ display: "inline-flex", gap: ".4rem", alignItems: "center" }}>
       <button className="btn btn--compact" disabled={pending} onClick={() => startTransition(async () => {
         const outcome = await approveLabResultServerAction(resultId, orderId);
         setMessage(outcome.error ?? "");
-        if (!outcome.error) window.location.reload();
+        if (!outcome.error) refresh();
       })} type="button">{pending ? "Approving…" : "Approve"}</button>
       {message ? <span className="staff-table-empty">{message}</span> : null}
     </span>

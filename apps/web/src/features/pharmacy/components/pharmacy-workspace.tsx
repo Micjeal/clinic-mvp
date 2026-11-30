@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { cancelItemAction, createMedicationAction, createPrescriptionAction, dispenseItemAction } from "@/server/actions/pharmacy.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Encounter = { id: string; started_at: string | null; patients?: { first_name?: string; last_name?: string; patient_number?: string } | null };
 type Medication = { id: string; code: string; generic_name: string; brand_name: string | null; strength: string | null; dosage_form: string | null; unit: string | null };
@@ -174,12 +175,13 @@ export function PrescriptionForm({ encounters, medications, initialEncounterId =
 }
 
 export function DispenseButtons({ itemId, prescriptionId, itemStatus, canDispense, canPrescribe }: { itemId: string; prescriptionId: string; itemStatus: string; canDispense: boolean; canPrescribe: boolean }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const run = (fn: () => Promise<{ error?: string }>) => startTransition(async () => {
     const result = await fn();
     setMessage(result.error ?? "");
-    if (!result.error) window.location.reload();
+    if (!result.error) refresh();
   });
   if (itemStatus === "cancelled" || itemStatus === "dispensed") return null;
   return (
@@ -192,6 +194,7 @@ export function DispenseButtons({ itemId, prescriptionId, itemStatus, canDispens
 }
 
 export function MedicationForm({ canManage }: { canManage: boolean }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   if (!canManage) return null;
@@ -199,7 +202,7 @@ export function MedicationForm({ canManage }: { canManage: boolean }) {
     <form action={(formData) => startTransition(async () => {
       const result = await createMedicationAction(null, formData);
       setMessage(result.error ?? "Medication added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Code<input name="code" placeholder="e.g. AMX-500" required /></label>
       <label>Generic name<input name="generic_name" placeholder="Amoxicillin" required /></label>

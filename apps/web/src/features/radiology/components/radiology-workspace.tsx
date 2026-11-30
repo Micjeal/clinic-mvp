@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { approveImagingReportAction, createImagingOrderAction, createImagingTestAction, saveImagingReportAction, setImagingStatusAction } from "@/server/actions/radiology.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Encounter = { id: string; started_at: string | null; patients?: { first_name?: string; last_name?: string; patient_number?: string } | null };
 type Test = { id: string; code: string; name: string; modality: string; body_part: string | null; price: number; currency_code: string };
@@ -103,12 +104,13 @@ export function ImagingOrderForm({ encounters, tests, initialEncounterId = "" }:
 }
 
 export function ImagingStatusButtons({ orderId, status }: { orderId: string; status: string }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const run = (next: string) => startTransition(async () => {
     const result = await setImagingStatusAction(orderId, next);
     setMessage(result.error ?? "");
-    if (!result.error) window.location.reload();
+    if (!result.error) refresh();
   });
   const next = status === "ordered" ? "scheduled" : status === "scheduled" ? "in_progress" : status === "in_progress" ? "completed" : null;
   const labels: Record<string, string> = { scheduled: "Mark scheduled", in_progress: "Start exam", completed: "Complete" };
@@ -122,6 +124,7 @@ export function ImagingStatusButtons({ orderId, status }: { orderId: string; sta
 }
 
 export function ImagingReportForm({ orderId, report }: { orderId: string; report: { findings: string | null; impression: string | null; recommendations: string | null; status: string } | null }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [approveMessage, setApproveMessage] = useState("");
@@ -132,7 +135,7 @@ export function ImagingReportForm({ orderId, report }: { orderId: string; report
       <form action={(formData) => startTransition(async () => {
         const result = await saveImagingReportAction(null, formData);
         setMessage(result.error ?? "Report saved.");
-        if (!result.error) window.location.reload();
+        if (!result.error) refresh();
       })} className="staff-form-grid">
         <input name="order_id" type="hidden" value={orderId} />
         <label className="staff-form-grid__wide">Findings<textarea defaultValue={report?.findings ?? ""} name="findings" readOnly={locked} rows={4} /></label>
@@ -146,7 +149,7 @@ export function ImagingReportForm({ orderId, report }: { orderId: string; report
           <button className="btn btn--compact" disabled={approving} onClick={() => startApprove(async () => {
             const result = await approveImagingReportAction(orderId);
             setApproveMessage(result.error ?? "");
-            if (!result.error) window.location.reload();
+            if (!result.error) refresh();
           })} type="button">{approving ? "Approving…" : "Approve & finalize"}</button>
           {approveMessage ? <span className="staff-table-empty">{approveMessage}</span> : null}
         </div>
@@ -156,6 +159,7 @@ export function ImagingReportForm({ orderId, report }: { orderId: string; report
 }
 
 export function ImagingTestForm({ canManage }: { canManage: boolean }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   if (!canManage) return null;
@@ -163,7 +167,7 @@ export function ImagingTestForm({ canManage }: { canManage: boolean }) {
     <form action={(formData) => startTransition(async () => {
       const result = await createImagingTestAction(null, formData);
       setMessage(result.error ?? "Exam added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid imaging-test-form">
       <label>Code<input name="code" placeholder="Auto-generated if blank" /></label>
       <label>Name<input name="name" placeholder="Chest X-ray PA" required /></label>

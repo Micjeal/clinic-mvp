@@ -3,6 +3,7 @@
 import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, ClipboardList, Download, FileText, Plus, Search, SlidersHorizontal, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type Payment = {
   id: string;
@@ -170,6 +171,7 @@ function RecentActivity({ payments, currencyCode, timeZone, periodLabel, canRead
 }
 
 export function StaffSummaryDashboard({ name, finance, operations, timeZone, canCreateInvoice, canReadExpenses, canReadAppointments, canReadQueue, canReadLab, canReadRadiology }: SummaryProps) {
+  const router = useRouter();
   const now = new Date();
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hour12: false, timeZone }).format(now));
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
@@ -178,7 +180,7 @@ export function StaffSummaryDashboard({ name, finance, operations, timeZone, can
   return <div className="staff-page staff-summary-page">
     <header className="summary-welcome" id="summary-overview">
       <div><p className="summary-eyebrow">Clinic overview · {finance.periodLabel}</p><h1>{greeting}, {name.split(" ")[0]}</h1><p>Here is your clinic performance at a glance.</p></div>
-      <div className="summary-welcome__actions"><label className="summary-period-select"><span className="sr-only">Reporting period</span><select onChange={(event) => { window.location.href = `/staff/summary?period=${event.target.value}`; }} value={finance.period}><option value="year">This year</option><option value="12m">Last 12 months</option></select></label><Link className="summary-download" href={`/staff/summary/export?period=${finance.period}`}><Download aria-hidden="true" />Download report</Link></div>
+      <div className="summary-welcome__actions"><label className="summary-period-select"><span className="sr-only">Reporting period</span><select onChange={(event) => { router.replace(`/staff/summary?period=${event.target.value}`, { scroll: false }); }} value={finance.period}><option value="year">This year</option><option value="12m">Last 12 months</option></select></label><Link className="summary-download" href={`/staff/summary/export?period=${finance.period}`}><Download aria-hidden="true" />Download report</Link></div>
     </header>
     <SummaryTabs />
 

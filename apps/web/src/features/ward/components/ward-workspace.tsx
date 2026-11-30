@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addBedAction, admitPatientAction, createWardAction, dischargeAdmissionAction } from "@/server/actions/ward.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Patient = { id: string; first_name: string; last_name: string; patient_number: string | null };
 type Ward = { id: string; name: string; ward_type: string; beds?: { id: string; bed_number: string; status: string }[] };
@@ -73,13 +74,14 @@ export function DischargeForm({ admissionId }: { admissionId: string }) {
 }
 
 export function WardForm({ facilities }: { facilities: Facility[] }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createWardAction(null, formData);
       setMessage(result.error ?? "Ward created.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Facility<select name="facility_id" required><option value="">Choose…</option>{facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
       <label>Name<input name="name" placeholder="e.g. Ward 3A" required /></label>
@@ -90,13 +92,14 @@ export function WardForm({ facilities }: { facilities: Facility[] }) {
 }
 
 export function BedForm({ wards }: { wards: Ward[] }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await addBedAction(null, formData);
       setMessage(result.error ?? "Bed added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Ward<select name="ward_id" required><option value="">Choose…</option>{wards.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
       <label>Bed number<input name="bed_number" placeholder="e.g. A-12" required /></label>

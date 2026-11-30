@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Search, PackageCheck, PackageX } from "lucide-react";
 import { useTransition } from "react";
 import { updateInventoryItemAction } from "@/server/actions/inventory.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Item = {
   id: string; sku: string; item_name: string; unit: string;
@@ -18,6 +19,7 @@ export function InventoryStockTable({ items, facilities = [], canManage = false 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const [editMsg, setEditMsg] = useState("");
+  const refresh = useSoftRefresh();
   const [query, setQuery] = useState("");
   const [lowOnly, setLowOnly] = useState(false);
 
@@ -54,7 +56,7 @@ export function InventoryStockTable({ items, facilities = [], canManage = false 
                         fd.set("is_active", fd.get("is_active") ? "true" : "false");
                         const r = await updateInventoryItemAction(null, fd);
                         setEditMsg(r.error ?? "");
-                        if (!r.error) { setEditingId(null); window.location.reload(); }
+                        if (!r.error) { setEditingId(null); refresh(); }
                       })} className="inventory-edit-form">
                         <input name="id" type="hidden" value={item.id} />
                         <div className="inventory-edit-grid">

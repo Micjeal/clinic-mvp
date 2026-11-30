@@ -10,6 +10,7 @@ import { Permissions } from "@clinic/permissions";
 import { UnbilledCharges } from "@/features/billing/components/unbilled-charges";
 import { InvoiceCreateDialog } from "@/features/billing/components/invoice-create-dialog";
 import { getBillingFormData } from "@/server/services/billing.service";
+import { SoftGetForm } from "@/components/forms/soft-get-form";
 import { AuthorizationError } from "@/server/errors";
 
 export const metadata = { title: "Billing" };
@@ -75,12 +76,12 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
 
         <section className="staff-panel billing-panel billing-invoices">
           <header className="billing-section-heading billing-invoices__heading"><div><p className="billing-section-eyebrow">Accounts receivable</p><h2>Recent invoices</h2><p>{filteredInvoices.length} shown of {invoices.length} latest records</p></div>{invoiceFormData ? <InvoiceCreateDialog facilities={invoiceFormData.facilities} patients={invoiceFormData.patients} triggerClassName="billing-inline-link">Create invoice <ArrowRight aria-hidden="true" /></InvoiceCreateDialog> : null}</header>
-          <form action="/staff/billing" className="billing-invoice-tools" method="get">
+          <SoftGetForm className="billing-invoice-tools">
             <label className="billing-search"><Search aria-hidden="true" /><span className="sr-only">Search invoices and patients</span><input defaultValue={search} name="q" placeholder="Search invoice or patient" /></label>
             <label className="billing-status-filter"><SlidersHorizontal aria-hidden="true" /><span className="sr-only">Filter invoices by status</span><select defaultValue={statusFilter} name="status"><option value="all">All statuses</option>{FILTER_STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}</select></label>
             <button className="btn btn--secondary btn--compact" type="submit">Apply</button>
             {search || statusFilter !== "all" ? <Link className="billing-clear-filter" href="/staff/billing">Clear</Link> : null}
-          </form>
+          </SoftGetForm>
           <div className="staff-table-wrap billing-invoice-table-wrap"><table className="staff-table billing-invoice-table">
             <thead><tr><th>Invoice</th><th>Patient</th><th>Status</th><th className="staff-col-amount">Total</th><th className="staff-col-amount">Balance</th><th>Issued</th></tr></thead>
             <tbody>

@@ -2,15 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { addClinicalNoteAction, addDiagnosisAction } from "@/server/actions/clinical.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 export function DiagnosisForm({ encounterId, patientId }: { encounterId: string; patientId: string }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await addDiagnosisAction(null, formData);
       setMessage(result.error ?? "Diagnosis added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid">
       <input name="encounter_id" type="hidden" value={encounterId} />
       <input name="patient_id" type="hidden" value={patientId} />
@@ -28,11 +30,12 @@ export function DiagnosisForm({ encounterId, patientId }: { encounterId: string;
 export function ClinicalNoteForm({ encounterId, patientId }: { encounterId: string; patientId: string }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await addClinicalNoteAction(null, formData);
       setMessage(result.error ?? "Note saved.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid">
       <input name="encounter_id" type="hidden" value={encounterId} />
       <input name="patient_id" type="hidden" value={patientId} />

@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { DoctorsSearch } from "@/components/home/doctors-search";
+import { SoftGetForm } from "@/components/forms/soft-get-form";
 import { publicBookingPath } from "@/features/appointments/utils/portal-booking";
 import { listPublicCliniciansWithAvailability } from "@/server/services/public-clinician.service";
 
@@ -43,14 +44,14 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
             <Suspense fallback={null}><DoctorsSearch /></Suspense>
           </div>
 
-          <form className="doctor-filters" method="get">
+          <SoftGetForm className="doctor-filters">
             <label>Department<select defaultValue={params.department ?? ""} name="department"><option value="">All departments</option>{departments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Specialization<select defaultValue={params.specialization ?? ""} name="specialization"><option value="">All specializations</option>{specializations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Service<select defaultValue={params.service ?? ""} name="service"><option value="">All services</option>{services.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Facility<select defaultValue={params.facility ?? ""} name="facility"><option value="">All facilities</option>{facilities.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
             <label>Availability<select defaultValue={params.availability ?? "any"} name="availability"><option value="any">Any availability</option><option value="available">Upcoming availability</option></select></label>
             <button className="btn" type="submit">Apply filters</button>
-          </form>
+          </SoftGetForm>
 
           {filtered.length ? (
             <div className="doctors-grid">

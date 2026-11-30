@@ -2,19 +2,21 @@
 
 import { useState, useTransition } from "react";
 import { createShiftAction, deleteShiftAction, requestLeaveAction, reviewLeaveAction } from "@/server/actions/hr.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Membership = { id: string; profiles?: { full_name?: string; email?: string } | null; roles?: { name?: string } | null };
 type Facility = { id: string; name: string };
 type Shift = { id: string; shift_date: string; start_time: string; end_time: string; role_on_duty: string | null; staff_memberships?: { profiles?: { full_name?: string } | null } | null; facilities?: { name?: string } | null };
 
 export function ShiftForm({ memberships, facilities }: { memberships: Membership[]; facilities: Facility[] }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createShiftAction(null, formData);
       setMessage(result.error ?? "Shift added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Staff<select name="staff_membership_id" required>
         <option value="">Choose…</option>
@@ -31,6 +33,7 @@ export function ShiftForm({ memberships, facilities }: { memberships: Membership
 }
 
 export function ShiftRowActions({ shiftId }: { shiftId: string }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
@@ -38,7 +41,7 @@ export function ShiftRowActions({ shiftId }: { shiftId: string }) {
       <button className="btn btn--secondary btn--compact" disabled={pending} onClick={() => startTransition(async () => {
         const result = await deleteShiftAction(shiftId);
         setMessage(result.error ?? "");
-        if (!result.error) window.location.reload();
+        if (!result.error) refresh();
       })} type="button">Remove</button>
       {message ? <span className="staff-table-empty">{message}</span> : null}
     </span>
@@ -46,13 +49,14 @@ export function ShiftRowActions({ shiftId }: { shiftId: string }) {
 }
 
 export function LeaveRequestForm() {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await requestLeaveAction(null, formData);
       setMessage(result.error ?? "Request submitted.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Type<select name="leave_type" defaultValue="annual"><option value="annual">Annual</option><option value="sick">Sick</option><option value="maternity">Maternity</option><option value="paternity">Paternity</option><option value="compassionate">Compassionate</option><option value="unpaid">Unpaid</option><option value="other">Other</option></select></label>
       <label>From<input name="start_date" required type="date" /></label>
@@ -64,6 +68,7 @@ export function LeaveRequestForm() {
 }
 
 export function LeaveReviewButtons({ leaveId, status }: { leaveId: string; status: string }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   if (status !== "pending") return null;
@@ -73,7 +78,7 @@ export function LeaveReviewButtons({ leaveId, status }: { leaveId: string; statu
     formData.set("decision", decision);
     const result = await reviewLeaveAction(null, formData);
     setMessage(result.error ?? "");
-    if (!result.error) window.location.reload();
+    if (!result.error) refresh();
   });
   return (
     <span style={{ display: "inline-flex", gap: ".4rem", alignItems: "center" }}>

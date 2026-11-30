@@ -6,6 +6,7 @@ import {StaffAccessDenied} from "@/features/staff/components/access-denied";
 import {AuthorizationError} from "@/server/errors";
 import {StatusBadge, CatalogPagination, CatalogEmpty, CatalogStats} from "@/features/catalog/catalog-ui";
 import {ActiveToggle} from "@/features/catalog/catalog-forms";
+import {SoftGetForm} from "@/components/forms/soft-get-form";
 
 export const metadata = {title: "Facilities"};
 
@@ -44,11 +45,11 @@ export default async function FacilitiesPage({searchParams}: {searchParams: Prom
       {label: "Publicly visible", value: publicCount, hint: "shown on the website"},
       {label: "Active departments", value: departmentTotal},
     ]} />
-    <form className="staff-directory-filters" method="get">
+    <SoftGetForm className="staff-directory-filters">
       <label className="staff-directory-search"><span className="sr-only">Search facilities</span><input name="search" placeholder="Search name, code or city" type="search" defaultValue={params.search ?? ""} /></label>
       <label><span className="sr-only">Status</span><select name="status" defaultValue={status}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
       <button className="btn btn-secondary" type="submit">Filter</button>
-    </form>
+    </SoftGetForm>
     {items.length ? <div className="staff-panel"><div className="staff-panel-table-wrap"><table className="staff-table">
       <caption className="sr-only">Facilities</caption>
       <thead><tr><th>Facility</th><th>Type</th><th>Location</th><th>Departments</th><th className="staff-col-status">Status</th><th><span className="sr-only">Actions</span></th></tr></thead>
