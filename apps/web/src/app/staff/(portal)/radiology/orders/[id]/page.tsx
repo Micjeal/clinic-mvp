@@ -26,7 +26,7 @@ export default async function ImagingOrderPage({ params }: { params: Promise<{ i
   const patient = order.patients as { first_name?: string; last_name?: string; patient_number?: string } | null;
   const test = order.imaging_tests as { code?: string; name?: string; modality?: string; body_part?: string | null; price?: number; currency_code?: string } | null;
   const facility = order.facilities as { name?: string } | null;
-  const reportRows = (order.imaging_reports ?? []) as unknown as Report[];
+  const reportRows = (order.imaging_reports == null ? [] : Array.isArray(order.imaging_reports) ? order.imaging_reports : [order.imaging_reports]) as unknown as Report[];
   const report = reportRows[0] ?? null;
   const canReport = await requirePermission(Permissions.RADIOLOGY_REPORT_WRITE).then(() => true).catch(() => false);
   const canApprove = await requirePermission(Permissions.RADIOLOGY_REPORT_APPROVE).then(() => true).catch(() => false);

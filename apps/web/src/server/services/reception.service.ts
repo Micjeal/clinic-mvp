@@ -67,14 +67,15 @@ export async function requireInvestigationResultsBeforeCompletion(organizationId
   if (labResult.error) throw labResult.error;
   if (imagingResult.error) throw imagingResult.error;
 
+  const asArray = <T,>(value: T | T[] | null | undefined): T[] => (value == null ? [] : Array.isArray(value) ? value : [value]);
   const pendingLab = (labResult.data ?? []).filter((order) => {
     if (["cancelled", "void"].includes(order.status)) return false;
-    const items = (order.lab_order_items ?? []) as { status?: string; lab_results?: { approved_at?: string | null }[] | null }[];
-    return order.status !== "completed" || !items.length || items.some((item) => item.status !== "cancelled" && (item.status !== "completed" || !(item.lab_results ?? []).some((result) => result.approved_at)));
+    const items = asArray(order.lab_order_items as { status?: string; lab_results?: { approved_at?: string | null } | { approved_at?: string | null }[] | null } | null);
+    return order.status !== "completed" || !items.length || items.some((item) => item.status !== "cancelled" && (item.status !== "completed" || !asArray(item.lab_results as { approved_at?: string | null } | { approved_at?: string | null }[] | null).some((result) => result.approved_at)));
   });
   const pendingImaging = (imagingResult.data ?? []).filter((order) => {
     if (["cancelled", "void"].includes(order.status)) return false;
-    const reports = (order.imaging_reports ?? []) as { status?: string; approved_at?: string | null }[];
+    const reports = asArray(order.imaging_reports as { status?: string; approved_at?: string | null } | { status?: string; approved_at?: string | null }[] | null);
     return order.status !== "completed" || !reports.some((report) => report.status === "final" && report.approved_at);
   });
 
