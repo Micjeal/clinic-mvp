@@ -126,6 +126,18 @@ export async function updateNotificationSettings(patch: Pick<OrganizationSetting
   return after;
 }
 
+export async function updatePaymentSettings(patch: Pick<OrganizationSettingsPatch,
+  "mobile_money_provider" | "mobile_money_number" | "mobile_money_account_name" | "payment_instructions">) {
+  const staff = await requirePermission(Permissions.SETTINGS_MANAGE);
+  const orgId = staff.membership.organization_id;
+  const before = await repo.findOrganizationSettings(orgId);
+  const after = await repo.upsertOrganizationSettings(orgId, patch, staff.user.id);
+  const keys = ["mobile_money_provider", "mobile_money_number", "mobile_money_account_name", "payment_instructions"] as const;
+  const pick = (row: repo.OrganizationSettings | null) => row ? Object.fromEntries(keys.map((key) => [key, row[key]])) : null;
+  await audit(staff, "settings.payments.update", "organization_settings", orgId, pick(before), pick(after));
+  return after;
+}
+
 export async function updateBrandingSettings(patch: Pick<OrganizationSettingsPatch, "brand_color"> & { logoPath?: string | null }) {
   const staff = await requirePermission(Permissions.SETTINGS_MANAGE);
   const orgId = staff.membership.organization_id;
