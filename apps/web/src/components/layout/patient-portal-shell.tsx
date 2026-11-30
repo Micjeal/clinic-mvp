@@ -1,6 +1,6 @@
 "use client";
 
-import { Wallet, ArrowLeft,Bell,CalendarDays,CalendarPlus,CircleHelp,Cross,FileText,LayoutDashboard,LogOut,Menu,PanelLeftClose,PanelLeftOpen,UserRound,X} from "lucide-react";
+import { Wallet, ArrowLeft,Bell,CalendarDays,CalendarPlus,CircleHelp,Cross,Ellipsis,FileText,LayoutDashboard,LogOut,Menu,PanelLeftClose,PanelLeftOpen,UserRound,X} from "lucide-react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
@@ -36,11 +36,32 @@ function SignOutButton({className="patient-portal-signout"}:{className?:string})
   return <form action={patientSignOutAction} onSubmit={()=>{document.documentElement.removeAttribute("data-theme");try{window.localStorage.removeItem("hospica.theme");}catch{/* ignore */}}}><button className={className} type="submit"><LogOut aria-hidden="true" />Sign Out</button></form>;
 }
 
+const mobilePrimaryHrefs=["/portal","/portal/appointments","/portal/appointments/new"] as const;
+
 function MobileBottomNavigation(){
   const pathname=usePathname();
-  const items=portalNavigation.filter(item=>item.href!=="/portal/help");
-  return <nav aria-label="Patient portal mobile navigation" className="patient-bottom-nav">
-    {items.map(item=>{const Icon=item.icon,active=isActiveRoute(pathname,item.href),isBook=item.href==="/portal/appointments/new";return <Link aria-current={active?"page":undefined} className={`${active?"is-active ":""}${isBook?"patient-bottom-nav__book":""}`.trim()} href={item.href} key={item.href}><span><Icon aria-hidden="true" /></span><small>{"mobileLabel" in item?item.mobileLabel:item.label}</small></Link>;})}
+  const [moreOpen,setMoreOpen]=useState(false);
+  const navRef=useRef<HTMLElement>(null);
+  const primary=portalNavigation.filter(item=>(mobilePrimaryHrefs as readonly string[]).includes(item.href));
+  const overflow=portalNavigation.filter(item=>!(mobilePrimaryHrefs as readonly string[]).includes(item.href));
+  const moreActive=overflow.some(item=>isActiveRoute(pathname,item.href));
+
+  useEffect(()=>{setMoreOpen(false);},[pathname]);
+  useEffect(()=>{
+    if(!moreOpen)return;
+    const onPointerDown=(event:PointerEvent)=>{if(!navRef.current?.contains(event.target as Node))setMoreOpen(false);};
+    const onKeyDown=(event:KeyboardEvent)=>{if(event.key==="Escape")setMoreOpen(false);};
+    document.addEventListener("pointerdown",onPointerDown);
+    document.addEventListener("keydown",onKeyDown);
+    return()=>{document.removeEventListener("pointerdown",onPointerDown);document.removeEventListener("keydown",onKeyDown);};
+  },[moreOpen]);
+
+  return <nav aria-label="Patient portal mobile navigation" className="patient-bottom-nav" ref={navRef}>
+    {primary.map(item=>{const Icon=item.icon,active=isActiveRoute(pathname,item.href),isBook=item.href==="/portal/appointments/new";return <Link aria-current={active?"page":undefined} className={`${active?"is-active ":""}${isBook?"patient-bottom-nav__book":""}`.trim()} href={item.href} key={item.href}><span><Icon aria-hidden="true" /></span><small>{"mobileLabel" in item?item.mobileLabel:item.label}</small></Link>;})}
+    <button aria-expanded={moreOpen} aria-haspopup="true" className={`${moreActive?"is-active":""} patient-bottom-nav__more`.trim()} onClick={()=>setMoreOpen(value=>!value)} type="button"><span><Ellipsis aria-hidden="true" /></span><small>More</small></button>
+    {moreOpen?<div className="patient-bottom-sheet">
+      {overflow.map(item=>{const Icon=item.icon,active=isActiveRoute(pathname,item.href);return <Link aria-current={active?"page":undefined} className={active?"is-active":""} href={item.href} key={item.href} onClick={()=>setMoreOpen(false)}><Icon aria-hidden="true" /><span>{item.label}</span></Link>;})}
+    </div>:null}
   </nav>;
 }
 
