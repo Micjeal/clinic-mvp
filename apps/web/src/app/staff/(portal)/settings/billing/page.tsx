@@ -63,6 +63,7 @@ export default async function BillingSettingsPage() {
               title: "Mobile money & payment instructions",
               description: "Shown to patients on their portal billing page so they know where to send mobile money payments. Staff still record each payment manually after confirming it.",
               fields: [
+                { name: "auto_invoicing_enabled", label: "Automatically generate & send invoices", type: "checkbox", defaultValue: context.effective.auto_invoicing_enabled, hint: "When on, pending visit charges become issued invoices automatically and the patient is notified. Turn off to keep manual invoicing." },
                 { name: "mobile_money_provider", label: "Mobile money provider", type: "text", defaultValue: context.effective.mobile_money_provider, placeholder: "e.g. MTN Mobile Money, Airtel Money", hint: "Leave blank to hide mobile money instructions." },
                 { name: "mobile_money_number", label: "Mobile money number", type: "text", defaultValue: context.effective.mobile_money_number, placeholder: "e.g. 0772 000 000" },
                 { name: "mobile_money_account_name", label: "Account name", type: "text", defaultValue: context.effective.mobile_money_account_name, placeholder: "Name the money is sent to" },

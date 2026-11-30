@@ -1669,6 +1669,7 @@ export type Database = {
       organization_settings: {
         Row: {
           appointment_reminders_enabled: boolean
+          auto_invoicing_enabled: boolean
           brand_color: string
           booking_max_advance_days: number
           booking_min_advance_minutes: number
@@ -1693,6 +1694,7 @@ export type Database = {
         }
         Insert: {
           appointment_reminders_enabled?: boolean
+          auto_invoicing_enabled?: boolean
           brand_color?: string
           booking_max_advance_days?: number
           booking_min_advance_minutes?: number
@@ -1717,6 +1719,7 @@ export type Database = {
         }
         Update: {
           appointment_reminders_enabled?: boolean
+          auto_invoicing_enabled?: boolean
           brand_color?: string
           booking_max_advance_days?: number
           booking_min_advance_minutes?: number
