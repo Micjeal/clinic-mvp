@@ -4,6 +4,7 @@ import { StaffPageHeader } from "@/features/staff/components/staff-content";
 import { StaffAccessDenied } from "@/features/staff/components/access-denied";
 import { getPatientRecord } from "@/server/services/patient-records.service";
 import { AuthorizationError, NotFoundError } from "@/server/errors";
+import { clinicalNoteText } from "@/lib/clinical-note-text";
 
 export const metadata = { title: "Patient record" };
 
@@ -52,7 +53,8 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           {timeline.notes.length === 0 ? <p className="staff-table-empty">None recorded.</p> : (
             <ul className="staff-simple-list">{timeline.notes.map((n) => {
               const author = n.profiles as { full_name?: string } | null;
-              return <li key={n.id}><span><strong>{n.note_type}</strong>{!n.patient_visible ? " | staff-only" : ""} - {n.content.slice(0, 160)}{n.content.length > 160 ? "..." : ""}</span><span>{author?.full_name ?? "Clinician"} | {new Date(n.created_at).toLocaleDateString()}</span></li>;
+              const text = clinicalNoteText(n);
+              return <li key={n.id}><span><strong>{n.note_type}</strong>{!n.patient_visible ? " | staff-only" : ""} - {text.slice(0, 160)}{text.length > 160 ? "..." : ""}</span><span>{author?.full_name ?? "Clinician"} | {new Date(n.created_at).toLocaleDateString()}</span></li>;
             })}</ul>
           )}
         </section>
@@ -134,8 +136,13 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
               <div><dt>Phone</dt><dd>{patient.phone ?? "-"}</dd></div>
               <div><dt>Email</dt><dd>{patient.email ?? "-"}</dd></div>
               <div><dt>National ID</dt><dd>{patient.national_id ?? "-"}</dd></div>
+              <div><dt>Marital status</dt><dd>{patient.marital_status ?? "-"}</dd></div>
+              <div><dt>Religion</dt><dd>{patient.religion ?? "-"}</dd></div>
+              <div><dt>Occupation</dt><dd>{patient.occupation ?? "-"}</dd></div>
+              <div><dt>Preferred language</dt><dd>{patient.preferred_language ?? "-"}</dd></div>
               <div className="staff-detail-list__wide"><dt>Address</dt><dd>{[patient.address_line, patient.city, patient.district].filter(Boolean).join(", ") || "-"}</dd></div>
-              <div className="staff-detail-list__wide"><dt>Emergency contact</dt><dd>{patient.emergency_contact_name ?? "-"}{patient.emergency_contact_phone ? ` | ${patient.emergency_contact_phone}` : ""}</dd></div>
+              <div className="staff-detail-list__wide"><dt>Emergency contact</dt><dd>{patient.emergency_contact_name ?? "-"}{patient.emergency_contact_relationship ? ` (${patient.emergency_contact_relationship})` : ""}{patient.emergency_contact_phone ? ` | ${patient.emergency_contact_phone}` : ""}</dd></div>
+              <div className="staff-detail-list__wide"><dt>Secondary contact</dt><dd>{patient.secondary_contact_name ?? "-"}{patient.secondary_contact_relationship ? ` (${patient.secondary_contact_relationship})` : ""}{patient.secondary_contact_phone ? ` | ${patient.secondary_contact_phone}` : ""}</dd></div>
             </dl>
           </section>
           <section className="staff-panel">
@@ -161,7 +168,7 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   return <svg height={h} width={w}><polyline fill="none" points={points} stroke={color} strokeWidth="1.5" /></svg>;
 }
 
-function VitalsTrends({ vitals }: { vitals: { recorded_at: string; temperature_c: number | null; pulse_bpm: number | null; respiratory_rate: number | null; systolic_bp: number | null; diastolic_bp: number | null; oxygen_saturation: number | null; weight_kg: number | null }[] }) {
+function VitalsTrends({ vitals }: { vitals: { recorded_at: string; temperature_c: number | null; pulse_bpm: number | null; respiratory_rate: number | null; systolic_bp: number | null; diastolic_bp: number | null; oxygen_saturation: number | null; weight_kg: number | null; blood_glucose_mmol: number | null; muac_cm: number | null; pain_score: number | null }[] }) {
   const latest = vitals[0];
   const series = (key: keyof typeof latest) => vitals.map((v) => v[key] as number | null).filter((v): v is number => v != null).reverse();
   const rows = [
@@ -170,6 +177,9 @@ function VitalsTrends({ vitals }: { vitals: { recorded_at: string; temperature_c
     { label: "Temperature", unit: "C", latest: latest.temperature_c, values: series("temperature_c"), color: "#b54136" },
     { label: "Oxygen saturation", unit: "%", latest: latest.oxygen_saturation, values: series("oxygen_saturation"), color: "#087f7a" },
     { label: "Weight", unit: "kg", latest: latest.weight_kg, values: series("weight_kg"), color: "#596e9b" },
+    { label: "Blood glucose", unit: "mmol/L", latest: latest.blood_glucose_mmol, values: series("blood_glucose_mmol"), color: "#7c3aed" },
+    { label: "MUAC", unit: "cm", latest: latest.muac_cm, values: series("muac_cm"), color: "#0e7490" },
+    { label: "Pain score", unit: "/10", latest: latest.pain_score, values: series("pain_score"), color: "#dc2626" },
   ];
   return (
     <div className="patient-vitals">

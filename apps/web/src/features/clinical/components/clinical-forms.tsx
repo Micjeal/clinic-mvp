@@ -37,7 +37,11 @@ export function ClinicalNoteForm({ encounterId, patientId }: { encounterId: stri
       <input name="encounter_id" type="hidden" value={encounterId} />
       <input name="patient_id" type="hidden" value={patientId} />
       <label>Type<select name="note_type" defaultValue="progress"><option value="progress">Progress</option><option value="admission">Admission</option><option value="discharge">Discharge</option><option value="procedure">Procedure</option><option value="consultation">Consultation</option><option value="other">Other</option></select></label>
-      <label className="staff-form-grid__wide">Note<textarea name="content" placeholder="Clinical findings, assessment, plan…" required rows={5} /></label>
+      <label className="staff-form-grid__wide">Subjective<textarea name="subjective" placeholder="Patient's reported symptoms and history" rows={2} /></label>
+      <label className="staff-form-grid__wide">Objective<textarea name="objective" placeholder="Examination findings, vitals, test results" rows={2} /></label>
+      <label className="staff-form-grid__wide">Assessment<textarea name="assessment" placeholder="Clinical impression and diagnosis" rows={2} /></label>
+      <label className="staff-form-grid__wide">Plan<textarea name="plan" placeholder="Treatment plan, medications, follow-up" rows={2} /></label>
+      <label className="staff-form-grid__wide">Additional notes<textarea name="content" placeholder="Optional — anything not covered above" rows={2} /></label>
       <label style={{ display: "flex", alignItems: "center", gap: ".5rem" }}><input name="patient_visible" type="checkbox" value="true" /> Visible to patient</label>
       <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Saving…" : "Save note"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
     </form>

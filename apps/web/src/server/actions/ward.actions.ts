@@ -107,6 +107,7 @@ export async function recordWardVitalsAction(_prev: unknown, formData: FormData)
       temperature_c: num("temperature_c") ?? null, pulse_bpm: num("pulse_bpm") ?? null, respiratory_rate: num("respiratory_rate") ?? null,
       systolic_bp: num("systolic_bp") ?? null, diastolic_bp: num("diastolic_bp") ?? null, oxygen_saturation: num("oxygen_saturation") ?? null,
       weight_kg: num("weight_kg") ?? null, height_cm: num("height_cm") ?? null,
+      pain_score: num("pain_score") ?? null, blood_glucose_mmol: num("blood_glucose_mmol") ?? null, muac_cm: num("muac_cm") ?? null,
       notes: String(formData.get("notes") || "").trim() || null,
     });
     revalidatePath(`/staff/wards/admissions/${admissionId}`);

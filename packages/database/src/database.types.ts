@@ -166,39 +166,51 @@ export type Database = {
       }
       clinical_notes: {
         Row: {
+          assessment: string | null
           author_user_id: string
-          content: string
+          content: string | null
           created_at: string
           encounter_id: string
           id: string
           note_type: string
+          objective: string | null
           organization_id: string
           patient_id: string
           patient_visible: boolean
+          plan: string | null
+          subjective: string | null
           updated_at: string
         }
         Insert: {
+          assessment?: string | null
           author_user_id: string
-          content: string
+          content?: string | null
           created_at?: string
           encounter_id: string
           id?: string
           note_type?: string
+          objective?: string | null
           organization_id: string
           patient_id: string
           patient_visible?: boolean
+          plan?: string | null
+          subjective?: string | null
           updated_at?: string
         }
         Update: {
+          assessment?: string | null
           author_user_id?: string
-          content?: string
+          content?: string | null
           created_at?: string
           encounter_id?: string
           id?: string
           note_type?: string
+          objective?: string | null
           organization_id?: string
           patient_id?: string
           patient_visible?: boolean
+          plan?: string | null
+          subjective?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -1767,16 +1779,24 @@ export type Database = {
           email: string | null
           emergency_contact_name: string | null
           emergency_contact_phone: string | null
+          emergency_contact_relationship: string | null
           first_name: string
           id: string
           is_active: boolean
           last_name: string
+          marital_status: string | null
           middle_name: string | null
           national_id: string | null
+          occupation: string | null
           organization_id: string
           patient_number: string
           phone: string | null
+          preferred_language: string | null
           primary_facility_id: string | null
+          religion: string | null
+          secondary_contact_name: string | null
+          secondary_contact_phone: string | null
+          secondary_contact_relationship: string | null
           sex: string | null
           updated_at: string
         }
@@ -1794,16 +1814,24 @@ export type Database = {
           email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
+          emergency_contact_relationship?: string | null
           first_name: string
           id?: string
           is_active?: boolean
           last_name: string
+          marital_status?: string | null
           middle_name?: string | null
           national_id?: string | null
+          occupation?: string | null
           organization_id: string
           patient_number?: string
           phone?: string | null
+          preferred_language?: string | null
           primary_facility_id?: string | null
+          religion?: string | null
+          secondary_contact_name?: string | null
+          secondary_contact_phone?: string | null
+          secondary_contact_relationship?: string | null
           sex?: string | null
           updated_at?: string
         }
@@ -1821,16 +1849,24 @@ export type Database = {
           email?: string | null
           emergency_contact_name?: string | null
           emergency_contact_phone?: string | null
+          emergency_contact_relationship?: string | null
           first_name?: string
           id?: string
           is_active?: boolean
           last_name?: string
+          marital_status?: string | null
           middle_name?: string | null
           national_id?: string | null
+          occupation?: string | null
           organization_id?: string
           patient_number?: string
           phone?: string | null
+          preferred_language?: string | null
           primary_facility_id?: string | null
+          religion?: string | null
+          secondary_contact_name?: string | null
+          secondary_contact_phone?: string | null
+          secondary_contact_relationship?: string | null
           sex?: string | null
           updated_at?: string
         }
@@ -2614,14 +2650,17 @@ export type Database = {
       }
       vitals: {
         Row: {
+          blood_glucose_mmol: number | null
           created_at: string
           diastolic_bp: number | null
           encounter_id: string
           height_cm: number | null
           id: string
+          muac_cm: number | null
           notes: string | null
           organization_id: string
           oxygen_saturation: number | null
+          pain_score: number | null
           patient_id: string
           pulse_bpm: number | null
           recorded_at: string
@@ -2632,14 +2671,17 @@ export type Database = {
           weight_kg: number | null
         }
         Insert: {
+          blood_glucose_mmol?: number | null
           created_at?: string
           diastolic_bp?: number | null
           encounter_id: string
           height_cm?: number | null
           id?: string
+          muac_cm?: number | null
           notes?: string | null
           organization_id: string
           oxygen_saturation?: number | null
+          pain_score?: number | null
           patient_id: string
           pulse_bpm?: number | null
           recorded_at?: string
@@ -2650,14 +2692,17 @@ export type Database = {
           weight_kg?: number | null
         }
         Update: {
+          blood_glucose_mmol?: number | null
           created_at?: string
           diastolic_bp?: number | null
           encounter_id?: string
           height_cm?: number | null
           id?: string
+          muac_cm?: number | null
           notes?: string | null
           organization_id?: string
           oxygen_saturation?: number | null
+          pain_score?: number | null
           patient_id?: string
           pulse_bpm?: number | null
           recorded_at?: string

@@ -16,11 +16,12 @@ export async function listEncounterDiagnoses(encounterId: string, organizationId
   return data ?? [];
 }
 
-export async function insertClinicalNote(input: { organizationId: string; encounterId: string; patientId: string; authorUserId: string; noteType: string; content: string; patientVisible: boolean }) {
+export async function insertClinicalNote(input: { organizationId: string; encounterId: string; patientId: string; authorUserId: string; noteType: string; content: string | null; patientVisible: boolean; subjective?: string | null; objective?: string | null; assessment?: string | null; plan?: string | null }) {
   const supabase = await createClient();
   const { data, error } = await supabase.from("clinical_notes").insert({
     organization_id: input.organizationId, encounter_id: input.encounterId, patient_id: input.patientId,
     author_user_id: input.authorUserId, note_type: input.noteType, content: input.content, patient_visible: input.patientVisible,
+    subjective: input.subjective ?? null, objective: input.objective ?? null, assessment: input.assessment ?? null, plan: input.plan ?? null,
   } satisfies TablesInsert<"clinical_notes">).select("id").single();
   if (error) throw error;
   return data.id;

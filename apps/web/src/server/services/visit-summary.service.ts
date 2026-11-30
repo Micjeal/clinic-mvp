@@ -1,6 +1,7 @@
 import "server-only";
 import { requirePatient } from "@/server/auth/require-patient";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { clinicalNoteText } from "@/lib/clinical-note-text";
 
 export type VisitSummary = {
   id: string;
@@ -33,7 +34,7 @@ export async function getPatientVisitSummaries(): Promise<VisitSummary[]> {
   const encounterIds = rows.map((row: { id: string }) => row.id);
   const [diagnosesRes, notesRes, prescriptionsRes] = await Promise.all([
     admin.from("diagnoses").select("encounter_id,diagnosis_name,diagnosis_type").eq("patient_id", patient.id).eq("organization_id", patient.organization_id).eq("patient_visible", true).in("encounter_id", encounterIds),
-    admin.from("clinical_notes").select("encounter_id,note_type,content").eq("patient_id", patient.id).eq("organization_id", patient.organization_id).eq("patient_visible", true).in("encounter_id", encounterIds).order("created_at", { ascending: true }),
+    admin.from("clinical_notes").select("encounter_id,note_type,content,subjective,objective,assessment,plan").eq("patient_id", patient.id).eq("organization_id", patient.organization_id).eq("patient_visible", true).in("encounter_id", encounterIds).order("created_at", { ascending: true }),
     admin.from("prescriptions").select("encounter_id,notes,prescription_items!inner(medication_name,dose,frequency,duration_days,instructions,status)").eq("patient_id", patient.id).eq("organization_id", patient.organization_id).neq("status", "cancelled").in("encounter_id", encounterIds),
   ]);
 
@@ -46,9 +47,10 @@ export async function getPatientVisitSummaries(): Promise<VisitSummary[]> {
 
   const notesByEncounter = new Map<string, { type: string; content: string }[]>();
   for (const n of notesRes.data ?? []) {
-    if (!n.content?.trim()) continue;
+    const text = clinicalNoteText(n);
+    if (!text) continue;
     const list = notesByEncounter.get(n.encounter_id) ?? [];
-    list.push({ type: n.note_type, content: n.content });
+    list.push({ type: n.note_type, content: text });
     notesByEncounter.set(n.encounter_id, list);
   }
 

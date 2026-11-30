@@ -19,6 +19,14 @@ type PatientProfile = {
   district: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
+  emergency_contact_relationship?: string | null;
+  secondary_contact_name?: string | null;
+  secondary_contact_phone?: string | null;
+  secondary_contact_relationship?: string | null;
+  marital_status?: string | null;
+  religion?: string | null;
+  occupation?: string | null;
+  preferred_language?: string | null;
 };
 
 function display(value: string | null | undefined) {
@@ -75,9 +83,15 @@ export function PatientProfileSection({ patient }: { patient: PatientProfile }) 
             <Field label="Email" value={patient.email} />
             <Field label="Date of birth" value={formatDateOfBirth(patient.date_of_birth)} />
             <Field label="Sex" value={capitalize(patient.sex)} />
+            <Field label="Marital status" value={capitalize(patient.marital_status)} />
+            <Field label="Religion" value={patient.religion} />
+            <Field label="Occupation" value={patient.occupation} />
+            <Field label="Preferred language" value={patient.preferred_language} />
             <Field label="Address" value={address} wide />
-            <Field label="Emergency contact" value={patient.emergency_contact_name} />
+            <Field label="Emergency contact" value={patient.emergency_contact_name ? `${patient.emergency_contact_name}${patient.emergency_contact_relationship ? ` (${patient.emergency_contact_relationship})` : ""}` : null} />
             <Field label="Emergency contact phone" value={patient.emergency_contact_phone} />
+            <Field label="Secondary contact" value={patient.secondary_contact_name ? `${patient.secondary_contact_name}${patient.secondary_contact_relationship ? ` (${patient.secondary_contact_relationship})` : ""}` : null} />
+            <Field label="Secondary contact phone" value={patient.secondary_contact_phone} />
           </dl>
         </>
       )}

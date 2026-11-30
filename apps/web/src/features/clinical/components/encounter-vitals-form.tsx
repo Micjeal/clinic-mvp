@@ -25,6 +25,9 @@ export function EncounterVitalsForm({ encounterId, queueId }: { encounterId: str
       <label>SpO₂ (%)<input max="100" min="50" name="oxygen_saturation" type="number" /></label>
       <label>Weight (kg)<input max="300" min="1" name="weight_kg" step="0.1" type="number" /></label>
       <label>Height (cm)<input max="250" min="30" name="height_cm" type="number" /></label>
+      <label>Pain score<input max="10" min="0" name="pain_score" type="number" /></label>
+      <label>Blood glucose (mmol/L)<input max="40" min="0.5" name="blood_glucose_mmol" step="0.1" type="number" /></label>
+      <label>MUAC (cm)<input max="60" min="5" name="muac_cm" step="0.1" type="number" /></label>
       <label className="staff-form-grid__wide">Notes<input name="notes" placeholder="Observation note" /></label>
       <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Saving…" : "Save vitals"}</button><button className="btn btn--secondary btn--compact" onClick={() => setOpen(false)} type="button">Cancel</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
     </form>

@@ -14,4 +14,12 @@ export const patientProfileSchema = z.object({
   district:z.string().max(100).optional().nullable(),
   emergency_contact_name:z.string().max(100).optional().nullable(),
   emergency_contact_phone:z.string().max(20).optional().nullable(),
+  emergency_contact_relationship:z.string().max(60).optional().nullable(),
+  secondary_contact_name:z.string().max(100).optional().nullable(),
+  secondary_contact_phone:z.string().max(20).optional().nullable(),
+  secondary_contact_relationship:z.string().max(60).optional().nullable(),
+  marital_status:z.string().max(40).optional().nullable(),
+  religion:z.string().max(60).optional().nullable(),
+  occupation:z.string().max(100).optional().nullable(),
+  preferred_language:z.string().max(60).optional().nullable(),
 });
