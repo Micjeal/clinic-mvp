@@ -59,7 +59,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
           <tbody>
             {items.map((item) => {
               const test = item.lab_tests;
-              const resultRows = Array.isArray(item.lab_results) ? item.lab_results : [];
+              const resultRows = item.lab_results == null ? [] : Array.isArray(item.lab_results) ? item.lab_results : [item.lab_results];
               const result = resultRows[0] as OrderItem["lab_results"] extends (infer R)[] | null | undefined ? R : never;
               const approved = Boolean(result && "approved_at" in result && result.approved_at);
               return (
