@@ -14,7 +14,7 @@ import { generateSlots, type OpeningHours } from "@/server/services/scheduling.s
 import { instantInTimeZone } from "@/lib/facility-time";
 import { resolveGeneratedBookingSlot } from "@/server/services/booking.service";
 import { resolvePatient } from "@/server/services/patient.service";
-import { createValidatedAppointmentRequest, listAppointmentsForPatient, findAppointmentForPatient, findPatientAppointmentDetails, cancelPatientAppointment, listAppointmentsForOrganization, findAppointmentForOrganization, updateAppointmentStatus, updateAppointmentClinician } from "@/server/repositories/appointment.repository";
+import { createValidatedAppointmentRequest, listAppointmentsForPatient, findAppointmentForPatient, findPatientAppointmentDetails, cancelPatientAppointment, findPatientAppointmentForReschedule, updatePatientAppointmentSchedule, findClinicianUserIdBySlug, findClinicianSlugByUserId, listAppointmentsForOrganization, findAppointmentForOrganization, updateAppointmentStatus, updateAppointmentClinician } from "@/server/repositories/appointment.repository";
 import { sendNotification, type NotificationInput } from "@/server/services/notification.service";
 import { findOrganizationSettingsAdmin, DEFAULT_ORGANIZATION_SETTINGS, insertAuditLog, listAppointmentAuditLogs } from "@/server/repositories/settings.repository";
 import { checkInAppointment, requireAppointmentResultsBeforeCompletion, syncQueueForAppointmentStatus } from "@/server/services/reception.service";
@@ -102,6 +102,38 @@ export async function requestAppointment(input: AppointmentRequestInput) {
     metadata: { appointment_id: appointment.id, scheduled_start: generatedSlot.startsAt },
   });
   return appointment;
+}
+export async function reschedulePatientAppointment(id:string,scheduledStart:string){
+  const {patient,user}=await requirePatient();
+  const appt=await findPatientAppointmentForReschedule(id,patient.id);
+  if(!appt)throw new NotFoundError("Appointment not found.");
+  if(!["requested","scheduled","confirmed"].includes(appt.status))throw new ValidationError("This appointment can no longer be rescheduled.");
+  if(!isFutureAppointmentDate(scheduledStart))throw new ValidationError("Choose a future date and time.");
+  const facility=await findPublicFacility(appt.facility_id);
+  const department=await findPublicDepartmentForFacility(appt.department_id,appt.facility_id);
+  const service=appt.service_id?await findPublicService(appt.service_id):null;
+  const localStart=instantInTimeZone(scheduledStart,facility.timezone);
+  if(!localStart)throw new ValidationError("Choose a valid appointment time.");
+  const base={facilityId:facility.id,departmentId:department.id,serviceId:appt.service_id??undefined,date:localStart.date};
+  const isoStart=new Date(scheduledStart).toISOString();
+  // prefer keeping the same clinician when possible
+  const sameSlug=appt.clinician_user_id?await findClinicianSlugByUserId(appt.clinician_user_id):null;
+  let slot=sameSlug?await resolveGeneratedBookingSlot({...base,clinicianSlug:sameSlug},isoStart):null;
+  if(!slot)slot=await resolveGeneratedBookingSlot(base,isoStart);
+  if(!slot)throw new ValidationError("That time is no longer available. Please choose another time.");
+  const clinicianUserId=slot.clinicianSlug?await findClinicianUserIdBySlug(slot.clinicianSlug,appt.organization_id):appt.clinician_user_id;
+  await updatePatientAppointmentSchedule(id,patient.id,slot.startsAt,slot.endsAt,clinicianUserId);
+  await logAppointmentChange({organizationId:appt.organization_id,actorUserId:user.id,id,action:"appointment.patient.reschedule",before:{scheduled_start:appt.scheduled_start,scheduled_end:appt.scheduled_end},after:{scheduled_start:slot.startsAt,scheduled_end:slot.endsAt}});
+  const when=formatAppointmentDateTime(slot.startsAt,facility.timezone??DEFAULT_TIME_ZONE);
+  await notifyPatient({type:"appointment_status_changed",recipientPatientId:patient.id,recipientEmail:patient.email,recipientName:[patient.first_name,patient.last_name].filter(Boolean).join(" ")||undefined,subject:"Appointment rescheduled",message:`Your appointment has been moved to ${when}.`,metadata:{appointment_id:id,scheduled_start:slot.startsAt}});
+  return {id,scheduledStart:slot.startsAt};
+}
+export async function getPatientAppointmentRescheduleDays(id:string){
+  const {patient}=await requirePatient();
+  const appt=await findPatientAppointmentForReschedule(id,patient.id);
+  if(!appt||!["requested","scheduled","confirmed"].includes(appt.status))return {days:[]};
+  const {getUpcomingBookingSlots}=await import("@/server/services/booking.service");
+  return {days:await getUpcomingBookingSlots({facilityId:appt.facility_id,departmentId:appt.department_id,serviceId:appt.service_id??undefined})};
 }
 export async function getPatientAppointments(){const {patient}=await requirePatient();return listAppointmentsForPatient(patient.id);}
 export async function getPatientAppointment(id:string){const {patient}=await requirePatient();return findPatientAppointmentDetails(id,patient.id);}

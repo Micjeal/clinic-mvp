@@ -1,12 +1,12 @@
-import { CalendarPlus, Mail, MapPin, Phone, Siren } from "lucide-react";
+import { ArrowUpRight, CalendarPlus, Mail, MapPin, Phone, Siren } from "lucide-react";
 import Link from "next/link";
 
 import { PageHero } from "@/components/layout/page-hero";
+import { ContactForm } from "@/components/forms/contact-form";
 import { site } from "@/config/site";
 import { contactLabel, isPlaceholderValue, safeFacilityLocation, safeFacilityName } from "@/lib/public-content";
 import { getPublicFacilities } from "@/server/services/facility.service";
 import { getPublicOrganizationProfile } from "@/server/services/settings.service";
-import { ContactForm } from "@/components/forms/contact-form";
 
 export const metadata = { title: "Contact" };
 
@@ -24,22 +24,55 @@ export default async function ContactPage() {
     { title: "Location", value: contactLabel(address, "Location information is being prepared."), icon: MapPin },
     ...(organization?.emergency_phone ? [{ title: "Emergency", value: organization.emergency_phone, icon: Siren, href: `tel:${organization.emergency_phone.replace(/\s/g, "")}` }] : []),
   ];
+
   return (
-    <>
-      <PageHero eyebrow="Contact" title="We’ll help you find the right next step." description="Use the configured clinic details below, review facility information or submit an appointment request online." />
-      <section className="section">
-        <div className="site-container contact-grid">
-          {contactCards.map((card) => { const Icon = card.icon; const content = <><span className="icon-box"><Icon aria-hidden="true" /></span><div><h2>{card.title}</h2><p>{card.value}</p></div></>; return card.href ? <a className="contact-card" href={card.href} key={card.title}>{content}</a> : <article className="contact-card" key={card.title}>{content}</article>; })}
-        </div>
-      </section>
-      <section className="section section--soft"><div className="site-container contact-form-layout"><div className="section-heading"><p className="eyebrow">Send a message</p><h2>How can we help?</h2><p>Your message goes to the clinic contact email. Please do not include urgent or sensitive medical information in this form.</p></div><ContactForm /></div></section>
-      <section className="section section--soft">
+    <main className="contact-page">
+      <PageHero eyebrow="Contact" title="Talk with our care team." description="Get in touch with the clinic, find a care location, or send us a message. For appointments, you can also submit a request online." />
+
+      <section aria-labelledby="contact-options-title" className="section contact-page__options">
         <div className="site-container">
-          <div className="section-heading"><p className="eyebrow">Facilities</p><h2>Public care locations.</h2><p>Only configured public facility information is shown.</p></div>
-          {facilities.length ? <div className="facility-list">{facilities.map((facility) => <article className="facility-card" key={facility.id}><div><span className="facility-type">{facility.facility_type}</span><h3>{safeFacilityName(facility.name)}</h3><p className="facility-location"><MapPin aria-hidden="true" />{safeFacilityLocation(facility)}</p></div><Link className="card-link" href={`/appointments?facility=${facility.id}`}>Request an appointment <span aria-hidden="true">→</span></Link></article>)}</div> : <div className="empty-state">Public facility information is currently being configured.</div>}
+          <div className="contact-page__section-heading">
+            <div><p className="eyebrow">Reach us directly</p><h2 id="contact-options-title">Choose how to get in touch</h2></div>
+            <p>Use the clinic details below to reach the right team.</p>
+          </div>
+          <div className="contact-grid">
+            {contactCards.map((card) => {
+              const Icon = card.icon;
+              const content = <><span className="contact-page__icon"><Icon aria-hidden="true" /></span><span className="contact-page__card-copy"><strong>{card.title}</strong><span>{card.value}</span></span>{card.href ? <ArrowUpRight aria-hidden="true" className="contact-page__card-arrow" /> : null}</>;
+              return card.href
+                ? <a className={`contact-card${card.title === "Emergency" ? " contact-card--emergency" : ""}`} href={card.href} key={card.title}>{content}</a>
+                : <article className="contact-card" key={card.title}>{content}</article>;
+            })}
+          </div>
         </div>
       </section>
-      <section className="section compact-cta"><div className="site-container compact-cta__inner"><div><p className="eyebrow">Plan your visit</p><h2>Ready to request an appointment?</h2><p>Select a preferred date and time for clinic review.</p></div><Link className="btn" href="/appointments"><CalendarPlus aria-hidden="true" />Book appointment</Link></div></section>
-    </>
+
+      <section aria-labelledby="contact-message-title" className="section section--soft contact-page__message">
+        <div className="site-container contact-form-layout">
+          <div className="contact-page__form-intro">
+            <p className="eyebrow">Send a message</p>
+            <h2 id="contact-message-title">How can we help?</h2>
+            <p>Your message is sent to the clinic contact email. We’ll use the email address you provide to reply.</p>
+            <div className="contact-page__privacy"><Siren aria-hidden="true" /><p><strong>Need urgent care?</strong><span>Call the clinic or local emergency services. Do not use this form for urgent concerns or share sensitive medical details.</span></p></div>
+            <Link className="contact-page__booking-link" href="/appointments"><CalendarPlus aria-hidden="true" />Request an appointment<ArrowUpRight aria-hidden="true" /></Link>
+          </div>
+          <ContactForm />
+        </div>
+      </section>
+
+      <section aria-labelledby="contact-facilities-title" className="section contact-page__locations">
+        <div className="site-container">
+          <div className="contact-page__section-heading">
+            <div><p className="eyebrow">Our locations</p><h2 id="contact-facilities-title">Find a care location</h2></div>
+            <p>Choose a facility to start an appointment request.</p>
+          </div>
+          {facilities.length ? <div className="facility-list">{facilities.map((facility) => <article className="facility-card contact-page__facility" key={facility.id}>
+            <span className="contact-page__icon"><MapPin aria-hidden="true" /></span>
+            <div className="contact-page__facility-copy"><span className="facility-type">{facility.facility_type}</span><h3>{safeFacilityName(facility.name)}</h3><p className="facility-location">{safeFacilityLocation(facility)}</p></div>
+            <Link className="contact-page__facility-link" href={`/appointments?facility=${facility.id}`}>Book here<ArrowUpRight aria-hidden="true" /></Link>
+          </article>)}</div> : <div className="empty-state">Public facility information is currently being configured.</div>}
+        </div>
+      </section>
+    </main>
   );
 }

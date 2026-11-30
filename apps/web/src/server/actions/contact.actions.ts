@@ -1,4 +1,4 @@
-"use server";
+﻿"use server";
 
 import { z } from "zod";
 import { sendTransactionalEmail } from "@/server/services/email-delivery.service";
@@ -22,7 +22,7 @@ export async function submitContactAction(_previous: unknown, formData: FormData
     const recipient = organization?.email || site.email;
     if (!recipient || recipient.includes("example.com")) return { error: "The clinic has not configured a contact inbox yet. Please call the clinic using the number above." };
     await sendTransactionalEmail({ to: recipient, replyTo: parsed.data.email, subject: `Website contact: ${parsed.data.subject}`, text: `From: ${parsed.data.name} <${parsed.data.email}>\n\n${parsed.data.message}` });
-    return { success: "Your message was sent to the clinic. We’ll respond using the email address you provided." };
+    return { success: "Your message was sent to the clinic. We will respond using the email address you provided." };
   } catch {
     return { error: "We could not send your message right now. Please use the clinic phone or email shown above." };
   }
