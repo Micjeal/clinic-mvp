@@ -98,6 +98,12 @@ export async function approveLabResult(resultId: string, organizationId: string,
   if (error) throw error;
 }
 
+export async function setLabResultPatientVisible(resultId: string, organizationId: string, visible: boolean) {
+  const supabase = await createClient();
+  const { error } = await supabase.from("lab_results").update({ patient_visible: visible }).eq("id", resultId).eq("organization_id", organizationId);
+  if (error) throw error;
+}
+
 export async function createLabTest(input: { organizationId: string; code: string; name: string; description: string | null; specimenType: string | null; defaultUnit: string | null; referenceRangeText: string | null; price: number; departmentId: string | null; isActive?: boolean }) {
   const supabase = await createClient();
   const { data, error } = await supabase.from("lab_tests").insert({

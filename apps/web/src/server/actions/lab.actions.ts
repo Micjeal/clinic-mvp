@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeServerMessage } from "@/server/errors";
 import { logServerError } from "@/server/logging";
-import { approveLabResultAction as approveResult, collectLabSample, createLabOrder, createLabTest, saveLabResult, setLabItemProcessing } from "@/server/services/lab.service";
+import { approveLabResultAction as approveResult, collectLabSample, createLabOrder, createLabTest, saveLabResult, setLabItemProcessing, setLabResultVisibility } from "@/server/services/lab.service";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 
@@ -93,6 +93,18 @@ export async function approveLabResultServerAction(resultId: string, orderId: st
   } catch (error) {
     logServerError("lab", "result-approve-failed", error);
     return { error: safeServerMessage(error, "We couldn't approve the result.") };
+  }
+}
+
+export async function setLabResultVisibilityAction(resultId: string, orderId: string, visible: boolean) {
+  try {
+    await setLabResultVisibility(resultId, orderId, visible);
+    revalidatePath(`/staff/lab/orders/${orderId}`);
+    revalidatePath("/staff/lab");
+    return { success: true };
+  } catch (error) {
+    logServerError("lab", "result-visibility-failed", error);
+    return { error: safeServerMessage(error, "We couldn't update the result visibility.") };
   }
 }
 

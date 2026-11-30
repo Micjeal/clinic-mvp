@@ -5,7 +5,7 @@ import { getLabOrder } from "@/server/services/lab.service";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 import { AuthorizationError, NotFoundError } from "@/server/errors";
-import { LabItemActions, LabResultForm, ApproveResultButton } from "@/features/lab/components/lab-workspace";
+import { LabItemActions, LabResultForm, ApproveResultButton, ReleaseResultButton } from "@/features/lab/components/lab-workspace";
 import { NotifyDoctorButton } from "@/features/lab/components/notify-doctor-button";
 import Link from "next/link";
 import { FlaskConical, UserRound, CalendarClock, StickyNote } from "lucide-react";
@@ -62,6 +62,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
               const resultRows = item.lab_results == null ? [] : Array.isArray(item.lab_results) ? item.lab_results : [item.lab_results];
               const result = resultRows[0] as OrderItem["lab_results"] extends (infer R)[] | null | undefined ? R : never;
               const approved = Boolean(result && "approved_at" in result && result.approved_at);
+              const resultVisible = Boolean(result && "patient_visible" in result && result.patient_visible);
               return (
                 <tr key={item.id}>
                   <td><strong>{test?.code}</strong> {test?.name}
@@ -74,6 +75,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
                   <td>
                     <LabItemActions canWrite={canWrite} itemId={item.id} itemStatus={item.status} orderId={order.id} />
                     {canApprove && result && "id" in result && !approved ? <ApproveResultButton orderId={order.id} resultId={String(result.id)} /> : null}
+                    {canApprove && result && "id" in result && approved ? <ReleaseResultButton orderId={order.id} resultId={String(result.id)} visible={resultVisible} /> : null}
                   </td>
                 </tr>
               );

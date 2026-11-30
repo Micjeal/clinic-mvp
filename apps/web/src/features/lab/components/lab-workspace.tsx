@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { approveLabResultServerAction, collectSampleAction, processItemAction, saveLabResultAction } from "@/server/actions/lab.actions";
+import { approveLabResultServerAction, collectSampleAction, processItemAction, saveLabResultAction, setLabResultVisibilityAction } from "@/server/actions/lab.actions";
 
 export function LabItemActions({ itemId, orderId, itemStatus, canWrite }: { itemId: string; orderId: string; itemStatus: string; canWrite: boolean }) {
   const [pending, startTransition] = useTransition();
@@ -54,6 +54,21 @@ export function LabResultForm({ itemId, orderId, patientId, unit, referenceRange
       <label className="staff-form-grid__wide">Notes<textarea defaultValue={result?.result_text ?? ""} name="result_text" rows={2} /></label>
       <div className="lab-result-form__actions"><button className="btn lab-result-form__save" disabled={pending} type="submit">{pending ? "Saving…" : "Save result"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
     </form>
+  );
+}
+
+export function ReleaseResultButton({ resultId, orderId, visible }: { resultId: string; orderId: string; visible: boolean }) {
+  const [pending, startTransition] = useTransition();
+  const [message, setMessage] = useState("");
+  return (
+    <span style={{ display: "inline-flex", gap: ".4rem", alignItems: "center", flexWrap: "wrap" }}>
+      <button className="btn btn--secondary btn--compact" disabled={pending} onClick={() => startTransition(async () => {
+        const outcome = await setLabResultVisibilityAction(resultId, orderId, !visible);
+        setMessage(outcome.error ?? "");
+        if (!outcome.error) window.location.reload();
+      })} type="button">{pending ? "Saving…" : visible ? "Hide from patient" : "Release to patient"}</button>
+      {message ? <span className="staff-table-empty">{message}</span> : null}
+    </span>
   );
 }
 

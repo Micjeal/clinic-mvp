@@ -83,6 +83,18 @@ export async function approveLabResultAction(resultId: string, orderId: string) 
   await notifyResultReady(orgId, orderId, "laboratory");
 }
 
+export async function setLabResultVisibility(resultId: string, orderId: string, visible: boolean) {
+  const { orgId } = await orgContext(Permissions.LAB_RESULT_APPROVE);
+  const order = await repo.findLabOrder(orderId, orgId);
+  if (!order) throw new NotFoundError("Lab order not found");
+  const items = (order.lab_order_items ?? []) as { lab_results?: { id?: string; approved_at?: string | null } | { id?: string; approved_at?: string | null }[] | null }[];
+  const flat = items.flatMap((item) => (item.lab_results == null ? [] : Array.isArray(item.lab_results) ? item.lab_results : [item.lab_results]));
+  const result = flat.find((row) => row?.id === resultId);
+  if (!result?.approved_at) throw new ValidationError("Only approved results can be released to the patient.");
+  await repo.setLabResultPatientVisible(resultId, orgId, visible);
+  if (visible) await notifyResultReady(orgId, orderId, "laboratory");
+}
+
 export async function createLabTest(input: { code: string; name: string; description: string | null; specimenType: string | null; defaultUnit: string | null; referenceRangeText: string | null; price: number | null; departmentId: string | null; isActive?: boolean }) {
   const staff = await requirePermission(Permissions.DEPARTMENT_MANAGE);
   const orgId = staff.membership.organization_id;
