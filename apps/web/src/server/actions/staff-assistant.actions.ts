@@ -155,10 +155,57 @@ const fallback: AssistantReply = {
   ],
 };
 
+const llmConfig = () => {
+  const apiKey = process.env.AI_API_KEY ?? process.env.OPENAI_API_KEY ?? "";
+  if (!apiKey) return null;
+  return {
+    apiKey,
+    baseUrl: (process.env.AI_BASE_URL ?? "https://api.openai.com/v1").replace(/\/+$/, ""),
+    model: process.env.AI_MODEL ?? "gpt-4o-mini",
+  };
+};
+
+const systemPrompt = `You are the C-care clinic staff portal assistant. Answer staff questions about using the system concisely (2-4 sentences max, plain language, no markdown headers).
+
+Modules and paths: Dashboard /staff, Summary /staff/summary, Clinic work /staff/clinic-work, Reception /staff/reception, Queue /staff/queue, Triage /staff/triage, Appointments /staff/appointments, Billing /staff/billing, Expenses /staff/expenses, Insurance /staff/insurance, Laboratory /staff/lab, Radiology /staff/radiology, Pharmacy /staff/pharmacy, Inventory /staff/inventory, Wards /staff/wards, Patients /staff/patients, Staff scheduling /staff/hr, Theatre /staff/theatre, Blood bank /staff/bloodbank, Mortuary /staff/mortuary, Equipment /staff/equipment, Transport /staff/transport, Procurement /staff/procurement, Reports /staff/reports, Staff admin /staff/users, Facilities /staff/facilities, Departments /staff/departments, Services /staff/services, Settings /staff/settings.
+
+Key facts: invoices auto-generate when encounters complete (if enabled in Settings > Billing); lab results must be approved then released to appear on the patient portal; vitals include pain score, blood glucose and MUAC; clinical notes support SOAP format; mobile-money instructions are configured in Settings > Billing; the right-side Active Work panel tracks clinic work items.
+
+If the question is off-topic or you don't know, say so briefly and suggest what you can help with. Never invent policies, dosages or clinical advice — direct clinical questions to the care team.`;
+
+async function llmReply(message: string): Promise<AssistantReply | null> {
+  const config = llmConfig();
+  if (!config) return null;
+  try {
+    const response = await fetch(`${config.baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: { "content-type": "application/json", authorization: `Bearer ${config.apiKey}` },
+      body: JSON.stringify({
+        model: config.model,
+        temperature: 0.3,
+        max_tokens: 350,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: message },
+        ],
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) return null;
+    const data = await response.json() as { choices?: { message?: { content?: string } }[] };
+    const text = data.choices?.[0]?.message?.content?.trim();
+    return text ? { reply: text, links: [] } : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function staffAssistantAction(message: string): Promise<AssistantReply> {
   await requireStaff();
   const text = message.trim();
   if (!text) return { reply: "Ask me how to do something — e.g. \"how do I release a lab result\" or \"where do I record a payment\".", links: [] };
+  const llm = await llmReply(text);
+  if (llm) return llm;
   for (const topic of topics) {
     if (topic.match.test(text)) return { reply: topic.reply, links: topic.links };
   }
