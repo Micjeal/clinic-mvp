@@ -2694,6 +2694,10 @@ export type Database = {
         }
         Returns: Json
       }
+      delete_patient_account: {
+        Args: never
+        Returns: undefined
+      }
       get_public_clinician_directory: {
         Args: never
         Returns: {

@@ -934,6 +934,11 @@ body:has(.patient-portal-shell) { background: #f3f7f9; }
 .patient-profile-note > svg { width: 1.1rem; flex: 0 0 auto; margin-top: .12rem; color: var(--teal-600); }
 .patient-profile-note strong { color: var(--navy-900); font-size: .78rem; }
 .patient-profile-note p { margin: .25rem 0 0; font-size: .72rem; }
+.patient-delete-account { margin-top: 1rem; border-color: #f1d4d0; }
+.patient-delete-account__text { margin: 1rem 0 0; max-width: 46rem; color: var(--slate-600); font-size: .82rem; line-height: 1.6; }
+.patient-delete-account__confirm { margin-top: 1rem; display: grid; gap: .75rem; }
+.patient-delete-account__confirm p { margin: 0; color: var(--navy-950); font-size: .85rem; font-weight: 650; }
+.patient-delete-account__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
 .patient-help-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; }
 .patient-help-card { min-width: 0; display: grid; grid-template-columns: auto minmax(0,1fr); align-content: start; gap: 1rem; border: 1px solid var(--slate-200); border-radius: 14px; padding: clamp(1.2rem,3vw,1.75rem); background: var(--white); }
 .patient-help-card > span { width: 2.8rem; height: 2.8rem; display: grid; place-items: center; border-radius: 9px; background: var(--blue-50); color: var(--teal-600); }
