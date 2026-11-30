@@ -9,18 +9,23 @@ import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+const soapField = z.string().trim().max(20000).optional().or(z.literal(""));
 const noteSchema = z.object({
   encounter_id: z.string().uuid(),
   patient_id: z.string().uuid(),
   note_type: z.enum(["progress", "admission", "discharge", "procedure", "consultation", "other"]).default("progress"),
-  content: z.string().trim().min(1).max(20000),
+  content: z.string().trim().max(20000).optional().or(z.literal("")),
+  subjective: soapField,
+  objective: soapField,
+  assessment: soapField,
+  plan: soapField,
   patient_visible: z.coerce.boolean().default(false),
 });
 
 export async function addClinicalNoteAction(_prev: unknown, formData: FormData) {
   try {
     const input = noteSchema.parse(Object.fromEntries(formData));
-    await addClinicalNote({ encounterId: input.encounter_id, patientId: input.patient_id, noteType: input.note_type, content: input.content, patientVisible: input.patient_visible });
+    await addClinicalNote({ encounterId: input.encounter_id, patientId: input.patient_id, noteType: input.note_type, content: input.content || null, patientVisible: input.patient_visible, subjective: input.subjective || null, objective: input.objective || null, assessment: input.assessment || null, plan: input.plan || null });
     revalidatePath("/staff/triage");
     return { success: true };
   } catch (error) {
@@ -94,6 +99,7 @@ export async function recordEncounterVitalsAction(_prev: unknown, formData: Form
       temperature_c: num("temperature_c") ?? null, pulse_bpm: num("pulse_bpm") ?? null, respiratory_rate: num("respiratory_rate") ?? null,
       systolic_bp: num("systolic_bp") ?? null, diastolic_bp: num("diastolic_bp") ?? null, oxygen_saturation: num("oxygen_saturation") ?? null,
       weight_kg: num("weight_kg") ?? null, height_cm: num("height_cm") ?? null,
+      pain_score: num("pain_score") ?? null, blood_glucose_mmol: num("blood_glucose_mmol") ?? null, muac_cm: num("muac_cm") ?? null,
       notes: String(formData.get("notes") || "").trim() || null,
     });
     revalidatePath(`/staff/triage/${formData.get("queue_id") || ""}`);

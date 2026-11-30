@@ -25,6 +25,14 @@ export async function updatePatientProfileAction(_previous:unknown,formData:Form
     district:formData.get("district"),
     emergency_contact_name:formData.get("emergency_contact_name"),
     emergency_contact_phone:formData.get("emergency_contact_phone"),
+    emergency_contact_relationship:formData.get("emergency_contact_relationship"),
+    secondary_contact_name:formData.get("secondary_contact_name"),
+    secondary_contact_phone:formData.get("secondary_contact_phone"),
+    secondary_contact_relationship:formData.get("secondary_contact_relationship"),
+    marital_status:formData.get("marital_status"),
+    religion:formData.get("religion"),
+    occupation:formData.get("occupation"),
+    preferred_language:formData.get("preferred_language"),
   });
   if(!parsed.success)return {error:"Please check your information and try again."};
   try{

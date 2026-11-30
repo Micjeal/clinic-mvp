@@ -38,6 +38,22 @@ export default function PatientProfileForm({ patient, onSaved }: { patient: any;
           </select>
         </label>
       </div>
+      <div className="form-grid">
+        <label>Marital status
+          <select defaultValue={patient.marital_status || ""} name="marital_status">
+            <option value="">Select</option>
+            <option value="single">Single</option>
+            <option value="married">Married</option>
+            <option value="divorced">Divorced</option>
+            <option value="widowed">Widowed</option>
+          </select>
+        </label>
+        <label>Religion<input defaultValue={patient.religion || ""} name="religion" placeholder="e.g. Catholic, Muslim" /></label>
+      </div>
+      <div className="form-grid">
+        <label>Occupation<input defaultValue={patient.occupation || ""} name="occupation" /></label>
+        <label>Preferred language<input defaultValue={patient.preferred_language || ""} name="preferred_language" placeholder="e.g. English, Luganda" /></label>
+      </div>
       <label>Address<input autoComplete="street-address" defaultValue={patient.address_line || ""} name="address_line" /></label>
       <div className="form-grid">
         <label>City<input autoComplete="address-level2" defaultValue={patient.city || ""} name="city" /></label>
@@ -45,8 +61,14 @@ export default function PatientProfileForm({ patient, onSaved }: { patient: any;
       </div>
       <div className="form-grid">
         <label>Emergency contact name<input autoComplete="off" defaultValue={patient.emergency_contact_name || ""} name="emergency_contact_name" /></label>
-        <label>Emergency contact phone<input autoComplete="off" defaultValue={patient.emergency_contact_phone || ""} name="emergency_contact_phone" /></label>
+        <label>Relationship<input defaultValue={patient.emergency_contact_relationship || ""} name="emergency_contact_relationship" placeholder="e.g. Spouse, Parent" /></label>
       </div>
+      <label>Emergency contact phone<input autoComplete="off" defaultValue={patient.emergency_contact_phone || ""} name="emergency_contact_phone" /></label>
+      <div className="form-grid">
+        <label>Secondary contact name<input defaultValue={patient.secondary_contact_name || ""} name="secondary_contact_name" /></label>
+        <label>Relationship<input defaultValue={patient.secondary_contact_relationship || ""} name="secondary_contact_relationship" placeholder="e.g. Sibling, Friend" /></label>
+      </div>
+      <label>Secondary contact phone<input defaultValue={patient.secondary_contact_phone || ""} name="secondary_contact_phone" /></label>
       {state?.error ? <p className="error" role="alert">{state.error}</p> : null}
       {state?.success ? <p className="success" role="status">{state.success}</p> : null}
       <Submit />

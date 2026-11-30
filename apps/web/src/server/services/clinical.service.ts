@@ -15,10 +15,11 @@ export async function getEncounterClinical(encounterId: string, patientId: strin
   return { notes, diagnoses, patientId };
 }
 
-export async function addClinicalNote(input: { encounterId: string; patientId: string; noteType: string; content: string; patientVisible: boolean }) {
+export async function addClinicalNote(input: { encounterId: string; patientId: string; noteType: string; content: string | null; patientVisible: boolean; subjective?: string | null; objective?: string | null; assessment?: string | null; plan?: string | null }) {
   const { orgId, userId } = await orgContext(Permissions.CLINICAL_NOTE_WRITE);
-  if (!input.content.trim()) throw new ValidationError("Note content is required.");
-  return repo.insertClinicalNote({ organizationId: orgId, encounterId: input.encounterId, patientId: input.patientId, authorUserId: userId, noteType: input.noteType, content: input.content.trim(), patientVisible: input.patientVisible });
+  const soap = [input.subjective, input.objective, input.assessment, input.plan].some((value) => value?.trim());
+  if (!input.content?.trim() && !soap) throw new ValidationError("Write at least one note section.");
+  return repo.insertClinicalNote({ organizationId: orgId, encounterId: input.encounterId, patientId: input.patientId, authorUserId: userId, noteType: input.noteType, content: input.content?.trim() || null, patientVisible: input.patientVisible, subjective: input.subjective?.trim() || null, objective: input.objective?.trim() || null, assessment: input.assessment?.trim() || null, plan: input.plan?.trim() || null });
 }
 
 export async function addDiagnosis(input: { encounterId: string; patientId: string; codeSystem: string | null; diagnosisCode: string | null; diagnosisName: string; diagnosisType: string; notes: string | null; patientVisible: boolean }) {

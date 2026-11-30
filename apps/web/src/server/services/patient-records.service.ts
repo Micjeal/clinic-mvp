@@ -32,13 +32,13 @@ export async function getPatientRecord(id: string) {
     supabase.from("appointments").select("id,scheduled_start,status,reason,departments(name),services(name)").eq("patient_id", id).eq("organization_id", orgId).order("scheduled_start", { ascending: false }).limit(50),
     supabase.from("encounters").select("id,started_at,status,chief_complaint,departments(name)").eq("patient_id", id).eq("organization_id", orgId).order("started_at", { ascending: false }).limit(50),
     supabase.from("diagnoses").select("id,diagnosis_name,diagnosis_code,diagnosis_type,created_at,patient_visible").eq("patient_id", id).eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
-    supabase.from("clinical_notes").select("id,note_type,content,patient_visible,created_at,profiles!clinical_notes_author_user_id_fkey(full_name)").eq("patient_id", id).eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
+    supabase.from("clinical_notes").select("id,note_type,content,subjective,objective,assessment,plan,patient_visible,created_at,profiles!clinical_notes_author_user_id_fkey(full_name)").eq("patient_id", id).eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
     supabase.from("lab_results").select("id,result_value,result_unit,abnormal_flag,patient_visible,resulted_at,lab_tests(name,code)").eq("patient_id", id).eq("organization_id", orgId).order("resulted_at", { ascending: false }).limit(50),
     supabase.from("imaging_reports").select("id,findings,impression,status,approved_at,patient_visible,imaging_orders!inner(imaging_tests(name,modality))").eq("patient_id", id).eq("organization_id", orgId).order("approved_at", { ascending: false }).limit(50),
     supabase.from("invoices").select("id,invoice_number,status,total,balance,currency_code,created_at").eq("patient_id", id).eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
     supabase.from("admissions").select("id,admission_number,status,reason_for_admission,diagnosis_on_admission,admitted_at,discharged_at,wards(name)").eq("patient_id", id).eq("organization_id", orgId).order("admitted_at", { ascending: false }).limit(50),
     supabase.from("prescriptions").select("id,status,created_at,prescription_items(medication_name,dose,frequency,duration_days,quantity,status)").eq("patient_id", id).eq("organization_id", orgId).order("created_at", { ascending: false }).limit(50),
-    supabase.from("vitals").select("id,recorded_at,temperature_c,pulse_bpm,respiratory_rate,systolic_bp,diastolic_bp,oxygen_saturation,weight_kg,height_cm").eq("patient_id", id).eq("organization_id", orgId).order("recorded_at", { ascending: false }).limit(100),
+    supabase.from("vitals").select("id,recorded_at,temperature_c,pulse_bpm,respiratory_rate,systolic_bp,diastolic_bp,oxygen_saturation,weight_kg,height_cm,blood_glucose_mmol,muac_cm,pain_score").eq("patient_id", id).eq("organization_id", orgId).order("recorded_at", { ascending: false }).limit(100),
   ]);
 
   return {
