@@ -3,7 +3,7 @@ import {AuthenticationError,AuthorizationError,PasswordChangeRequiredError} from
 import {getStaffPortalContext} from "@/server/services/staff-portal.service";
 import {StaffAccessDenied} from "@/features/staff/components/access-denied";
 import {StaffShell} from "@/features/staff/components/staff-shell";
-import {getClinicWorkItems,summarizeClinicWork} from "@/server/services/clinic-work.service";
+import {getClinicWorkItems,summarizeClinicWork,type ClinicWorkItem} from "@/server/services/clinic-work.service";
 
 async function loadStaffPortal(){
   try{
@@ -19,7 +19,8 @@ async function loadStaffPortal(){
 export default async function StaffPortalLayout({children}:{children:React.ReactNode}){
   const result=await loadStaffPortal();
   if(result.denied)return <StaffAccessDenied/>;
-  const workSummary=await getClinicWorkItems().then(summarizeClinicWork).catch(()=>[]);
-  return <StaffShell context={result.context} workSummary={workSummary}>{children}</StaffShell>;
+  const workItems=await getClinicWorkItems().catch(():ClinicWorkItem[]=>[]);
+  const workSummary=summarizeClinicWork(workItems);
+  return <StaffShell context={result.context} workItems={workItems} workSummary={workSummary}>{children}</StaffShell>;
 }
 
