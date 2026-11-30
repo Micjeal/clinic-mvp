@@ -180,15 +180,6 @@ function AccountSection({ context }: { context: Context }) {
 
 type CustomWorkItem = { id: string; title: string; note: string; createdAt: string };
 
-const fastLinks = [
-  { href: "/staff/reports", label: "Reports", permission: "reports.read" },
-  { href: "/staff/queue", label: "Queue", permission: "queue.read" },
-  { href: "/staff/triage", label: "Triage", permission: "triage.write" },
-  { href: "/staff/billing", label: "Billing", permission: "billing.read" },
-  { href: "/staff/expenses", label: "Expenses", permission: "expenses.read" },
-  { href: "/staff/clinic-work", label: "Clinic work" },
-];
-
 const moduleLabels: Record<string, string> = {
   appointments: "Appointments", queue: "Queue", triage: "Triage", billing: "Billing",
   expenses: "Expenses", insurance: "Insurance", lab: "Laboratory", lab_orders: "Laboratory",
@@ -237,7 +228,9 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
     ...workItems.filter((item) => !dismissed.includes(item.id)).slice(0, 7).map((item) => ({ kind: "work" as const, item })),
   ];
   const activeCount = visibleItems.length;
-  const links = fastLinks.filter((link) => !link.permission || permissions.includes(link.permission));
+  const links = navigation
+    .filter((item) => item.href !== "/staff" && (!item.permission || permissions.includes(item.permission)))
+    .map((item) => ({ href: item.href, label: item.label }));
 
   const addCustom = () => {
     const title = window.prompt("What are you working on?");
