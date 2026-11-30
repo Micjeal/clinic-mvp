@@ -1,11 +1,13 @@
 "use client";
 
-import { Wrench,  
+import { Wrench,
+  ArrowUpRight,
   BriefcaseMedical,
   BedDouble,
   Building,
   Building2,
   CalendarDays,
+  Check,
   Users,
   ClipboardCheck,
   ChartColumn,
@@ -22,6 +24,7 @@ import { Wrench,
   FlaskConical,
   Package,
   Pill,
+  Plus,
   ScanLine,
   ShoppingCart,
   ShieldCheck,
@@ -34,7 +37,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { staffSignOutAction } from "@/server/actions/staff-auth.actions";
-import type { ClinicWorkSummary } from "@/server/services/clinic-work.service";
+import type { ClinicWorkItem, ClinicWorkSummary } from "@/server/services/clinic-work.service";
 
 type Context = { name: string; role: string; organization: string; permissions?: string[]; brandColor?: string; dateFormat?: string; timeFormat?: string; locale?: string; timezone?: string };
 
@@ -175,10 +178,153 @@ function AccountSection({ context }: { context: Context }) {
   );
 }
 
-export function StaffShell({ children, context, workSummary = [] }: { children: React.ReactNode; context: Context; workSummary?: ClinicWorkSummary }) {
+type CustomWorkItem = { id: string; title: string; note: string; createdAt: string };
+
+const fastLinks = [
+  { href: "/staff/reports", label: "Reports", permission: "reports.read" },
+  { href: "/staff/queue", label: "Queue", permission: "queue.read" },
+  { href: "/staff/triage", label: "Triage", permission: "triage.write" },
+  { href: "/staff/billing", label: "Billing", permission: "billing.read" },
+  { href: "/staff/expenses", label: "Expenses", permission: "expenses.read" },
+  { href: "/staff/clinic-work", label: "Clinic work" },
+];
+
+const moduleLabels: Record<string, string> = {
+  appointments: "Appointments", queue: "Queue", triage: "Triage", billing: "Billing",
+  expenses: "Expenses", insurance: "Insurance", lab: "Laboratory", lab_orders: "Laboratory",
+  radiology: "Radiology", pharmacy: "Pharmacy", patients: "Patients", wards: "Wards",
+};
+
+function moduleTag(href: string) {
+  const segment = href.split("/").filter(Boolean)[1] ?? "clinic";
+  return moduleLabels[segment] ?? segment.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
+}
+
+function readStored<T>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch { return fallback; }
+}
+
+function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
+  open: boolean;
+  onClose: () => void;
+  onToggle: () => void;
+  workItems: ClinicWorkItem[];
+  permissions: string[];
+}) {
+  const [customItems, setCustomItems] = useState<CustomWorkItem[]>([]);
+  const [dismissed, setDismissed] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setCustomItems(readStored<CustomWorkItem[]>("ccare-aw-custom", []));
+    setDismissed(readStored<string[]>("ccare-aw-dismissed", []));
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (hydrated) window.localStorage.setItem("ccare-aw-custom", JSON.stringify(customItems));
+  }, [customItems, hydrated]);
+
+  useEffect(() => {
+    if (hydrated) window.localStorage.setItem("ccare-aw-dismissed", JSON.stringify(dismissed));
+  }, [dismissed, hydrated]);
+
+  const visibleItems = [
+    ...customItems.map((item) => ({ kind: "custom" as const, item })),
+    ...workItems.filter((item) => !dismissed.includes(item.id)).slice(0, 7).map((item) => ({ kind: "work" as const, item })),
+  ];
+  const activeCount = visibleItems.length;
+  const links = fastLinks.filter((link) => !link.permission || permissions.includes(link.permission));
+
+  const addCustom = () => {
+    const title = window.prompt("What are you working on?");
+    if (!title?.trim()) return;
+    setCustomItems((current) => [{ id: `custom-${Date.now()}`, title: title.trim(), note: "Personal task", createdAt: new Date().toISOString() }, ...current].slice(0, 10));
+  };
+
+  const dismiss = (id: string, isCustom: boolean) => {
+    if (isCustom) setCustomItems((current) => current.filter((item) => item.id !== id));
+    else setDismissed((current) => [...current, id]);
+  };
+
+  return (
+    <>
+      <button
+        aria-expanded={open}
+        aria-label={open ? "Hide active work panel" : `Show active work panel, ${activeCount} items`}
+        className="staff-aw-rail"
+        onClick={onToggle}
+        title="Active work (Alt + W)"
+        type="button"
+      >
+        <span className="staff-aw-rail__label">Active work</span>
+        {activeCount > 0 ? <span className="staff-aw-rail__count">{activeCount}</span> : null}
+        <kbd className="staff-aw-rail__key">Alt W</kbd>
+      </button>
+      <aside aria-hidden={!open} aria-label="Active work and fast links" className={`staff-aw-panel${open ? " is-open" : ""}`}>
+        <header className="staff-aw__header">
+          <div>
+            <p className="staff-aw__eyebrow">Active work</p>
+            <h2>{activeCount} item{activeCount === 1 ? "" : "s"}</h2>
+          </div>
+          <div className="staff-aw__header-actions">
+            <button aria-label="Add active work item" className="staff-aw__add" onClick={addCustom} title="Log active work" type="button"><Plus aria-hidden="true" /></button>
+            <button aria-label="Hide active work panel" className="staff-aw__close" onClick={onClose} type="button"><X aria-hidden="true" /></button>
+          </div>
+        </header>
+        <div className="staff-aw__body">
+          <section aria-label="Being worked on">
+            <p className="staff-aw__section">Being worked on</p>
+            {visibleItems.length === 0 ? (
+              <p className="staff-aw__empty">Nothing active right now. Items you pick up from clinic work or the + button will appear here.</p>
+            ) : (
+              <ul className="staff-aw__list">
+                {visibleItems.map((entry) => entry.kind === "custom" ? (
+                  <li className="staff-aw__item staff-aw__item--custom" key={entry.item.id}>
+                    <span className="staff-aw__dot staff-aw__dot--teal is-pulsing" aria-hidden="true" />
+                    <span className="staff-aw__item-body">
+                      <strong>{entry.item.title}</strong>
+                      <small>{entry.item.note} · Custom</small>
+                    </span>
+                    <button aria-label={`Complete ${entry.item.title}`} className="staff-aw__done" onClick={() => dismiss(entry.item.id, true)} title="Mark complete" type="button"><Check aria-hidden="true" /></button>
+                  </li>
+                ) : (
+                  <li className="staff-aw__item" key={entry.item.id}>
+                    <span className={`staff-aw__dot staff-aw__dot--${entry.item.tone === "critical" ? "rose" : entry.item.tone === "warning" ? "amber" : "teal"}`} aria-hidden="true" />
+                    <span className="staff-aw__item-body">
+                      <strong>{entry.item.title}</strong>
+                      <small>{entry.item.patient} · {entry.item.detail}</small>
+                      <span className="staff-aw__meta"><em>{moduleTag(entry.item.href)}</em>{entry.item.action}</span>
+                    </span>
+                    <Link className="staff-aw__open" href={entry.item.href} title={entry.item.action}>Open <ArrowUpRight aria-hidden="true" /></Link>
+                    <button aria-label={`Complete ${entry.item.title}`} className="staff-aw__done" onClick={() => dismiss(entry.item.id, false)} title="Mark complete" type="button"><Check aria-hidden="true" /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {workItems.length > 7 ? <Link className="staff-aw__more" href="/staff/clinic-work">View all clinic work <ArrowUpRight aria-hidden="true" /></Link> : null}
+          </section>
+          <section aria-label="Fast links">
+            <p className="staff-aw__section">Fast links</p>
+            <div className="staff-aw__links">
+              {links.map((link) => <Link href={link.href} key={link.href} onClick={onClose}>{link.label}</Link>)}
+            </div>
+          </section>
+        </div>
+        <footer className="staff-aw__footer"><kbd>Alt + W</kbd> toggle panel</footer>
+      </aside>
+    </>
+  );
+}
+
+export function StaffShell({ children, context, workItems = [], workSummary = [] }: { children: React.ReactNode; context: Context; workItems?: ClinicWorkItem[]; workSummary?: ClinicWorkSummary }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [workOpen, setWorkOpen] = useState(true);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -237,6 +383,31 @@ export function StaffShell({ children, context, workSummary = [] }: { children: 
   }, [open]);
 
   useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("ccare-aw-open");
+      if (stored !== null) setWorkOpen(stored === "1");
+    } catch { /* ignore */ }
+  }, []);
+
+  const toggleWorkPanel = () => setWorkOpen((value) => {
+    const next = !value;
+    try { window.localStorage.setItem("ccare-aw-open", next ? "1" : "0"); } catch { /* ignore */ }
+    return next;
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "w" || !event.altKey || event.ctrlKey || event.metaKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
+      event.preventDefault();
+      toggleWorkPanel();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  });
+
+  useEffect(() => {
     if (!accountOpen) return;
     const onPointerDown = (event: PointerEvent) => {
       if (accountRef.current && !accountRef.current.contains(event.target as Node)) setAccountOpen(false);
@@ -256,31 +427,14 @@ export function StaffShell({ children, context, workSummary = [] }: { children: 
   }, [accountOpen]);
 
   const initials = initialsFromName(context.name);
-  const pageName = pathname.startsWith("/staff/summary")
-    ? "Summary"
-    : pathname.startsWith("/staff/clinic-work")
-      ? "Clinic work"
-    : pathname.startsWith("/staff/appointments")
-    ? "Appointments"
-    : pathname.startsWith("/staff/reception")
-      ? "Reception"
-      : pathname.startsWith("/staff/queue")
-        ? "Queue"
-        : pathname.startsWith("/staff/triage")
-          ? "Triage"
-          : pathname.startsWith("/staff/users")
-            ? "Staff"
-            : pathname.startsWith("/staff/facilities")
-              ? "Facilities"
-              : pathname.startsWith("/staff/departments")
-                ? "Departments"
-                : pathname.startsWith("/staff/services")
-                  ? "Services"
-                  : "Dashboard";
+  const pageMatch = navigation
+    .filter((item) => item.href === "/staff" ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+  const pageName = pageMatch?.label ?? "Dashboard";
 
   return (
     <div
-      className={`staff-surface staff-shell${collapsed ? " is-collapsed" : ""}`}
+      className={`staff-surface staff-shell${collapsed ? " is-collapsed" : ""}${workOpen ? " is-work-open" : ""}`}
       style={context.brandColor ? ({ "--brand-accent": context.brandColor } as React.CSSProperties) : undefined}
     >
       <aside className="staff-sidebar" data-collapsed={collapsed}>
@@ -370,6 +524,13 @@ export function StaffShell({ children, context, workSummary = [] }: { children: 
         </header>
         <div className="staff-content">{children}</div>
       </div>
+      <ActiveWorkPanel
+        onClose={() => setWorkOpen(false)}
+        onToggle={toggleWorkPanel}
+        open={workOpen}
+        permissions={context.permissions ?? []}
+        workItems={workItems}
+      />
       <div className={`staff-drawer-layer${open ? " is-open" : ""}`}>
         <button
           aria-label="Close staff navigation"
