@@ -27,6 +27,12 @@ export async function bulkUpdateStaffAppointmentsAction(_previous: unknown, form
   return { success: `${updated} appointment${updated === 1 ? "" : "s"} updated${skipped ? `; ${skipped} skipped because their status or clinical checks did not allow the change` : ""}.` };
 }
 
+export async function getUpcomingAppointmentSlots(input: { facilityId: string; departmentId: string; serviceId?: string; clinicianSlug?: string }) {
+  try {
+    const { getUpcomingBookingSlots } = await import("@/server/services/booking.service");
+    return { days: await getUpcomingBookingSlots(input) };
+  } catch (error) { return { error: safeServerMessage(error, "We couldn't load available appointment times."), days: [] }; }
+}
 export async function getAvailableAppointmentSlots(input: { facilityId: string; departmentId: string; serviceId?: string; clinicianSlug?: string; date: string }) {
   try {
     return { slots: await getAvailableBookingSlots(input) };
