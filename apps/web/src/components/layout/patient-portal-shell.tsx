@@ -58,9 +58,10 @@ function MobileBottomNavigation(){
 
   return <nav aria-label="Patient portal mobile navigation" className="patient-bottom-nav" ref={navRef}>
     {primary.map(item=>{const Icon=item.icon,active=isActiveRoute(pathname,item.href),isBook=item.href==="/portal/appointments/new";return <Link aria-current={active?"page":undefined} className={`${active?"is-active ":""}${isBook?"patient-bottom-nav__book":""}`.trim()} href={item.href} key={item.href}><span><Icon aria-hidden="true" /></span><small>{"mobileLabel" in item?item.mobileLabel:item.label}</small></Link>;})}
-    <button aria-expanded={moreOpen} aria-haspopup="true" className={`${moreActive?"is-active":""} patient-bottom-nav__more`.trim()} onClick={()=>setMoreOpen(value=>!value)} type="button"><span><Ellipsis aria-hidden="true" /></span><small>More</small></button>
+    <button aria-expanded={moreOpen} aria-haspopup="true" className={`${moreActive?"is-active":""} ${moreOpen?"is-open":""} patient-bottom-nav__more`.trim()} onClick={()=>setMoreOpen(value=>!value)} type="button"><span><Ellipsis aria-hidden="true" /></span><small>More</small></button>
     {moreOpen?<div className="patient-bottom-sheet">
-      {overflow.map(item=>{const Icon=item.icon,active=isActiveRoute(pathname,item.href);return <Link aria-current={active?"page":undefined} className={active?"is-active":""} href={item.href} key={item.href} onClick={()=>setMoreOpen(false)}><Icon aria-hidden="true" /><span>{item.label}</span></Link>;})}
+      <p className="patient-bottom-sheet__title">More</p>
+      {overflow.map(item=>{const Icon=item.icon,active=isActiveRoute(pathname,item.href);return <Link aria-current={active?"page":undefined} className={active?"is-active":""} href={item.href} key={item.href} onClick={()=>setMoreOpen(false)}><span className="patient-bottom-sheet__icon"><Icon aria-hidden="true" /></span><span>{item.label}</span></Link>;})}
     </div>:null}
   </nav>;
 }
