@@ -39,11 +39,13 @@ export async function updatePatientProfileAction(_previous:unknown,formData:Form
 
 export async function deletePatientAccountAction(){
   const {user}=await requirePatient();
+  let admin;
+  try{admin=createAdminClient();}
+  catch{ return {error:"Account deletion is temporarily unavailable. Please contact the clinic."}; }
   const supabase=await createClient();
   const {error}=await supabase.rpc("delete_patient_account");
   if(error)return {error:safeServerMessage(error,"Unable to delete your account. Please try again or contact the clinic.")};
   try{
-    const admin=createAdminClient();
     const {error:deleteError}=await admin.auth.admin.deleteUser(user.id);
     if(deleteError)logServerError("patient-profile","auth-user-delete-failed",deleteError,{userId:user.id});
   }catch(deleteError){
