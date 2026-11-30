@@ -4,6 +4,7 @@ import { requirePermission } from "@/server/permissions/require-permission";
 import { createClient } from "@/lib/supabase/server";
 import { facilityLocalDateTimeToInstant } from "@/lib/facility-time";
 import { localDateKey } from "@/features/appointments/utils/staff-appointments";
+import { listQueueEntries } from "@/server/repositories/reception.repository";
 
 const untyped = async () => (await createClient()) as unknown as import("@supabase/supabase-js").SupabaseClient;
 export type ReportRange = 7 | 30 | 90;
@@ -108,7 +109,7 @@ export async function getOperationalReports(timeZone = "Africa/Kampala", range: 
 
   const [appointmentResult, encounterResult, queueResult, appointmentsToday, encountersTotal,
     invoicesPaid, invoicesOutstanding, claimsOpen, labPending, imagingPending,
-    admissionsActive, patientsTotal, queueActive, aging] = await Promise.all([
+    admissionsActive, patientsTotal, queueActive, aging, recentAppointmentRows, queueRows] = await Promise.all([
     fetchTimeRows("appointments", "scheduled_start,status", orgId, "scheduled_start", rangeStart, tomorrowStart),
     fetchTimeRows("encounters", "started_at", orgId, "started_at", rangeStart, tomorrowStart),
     fetchActiveQueueRows(orgId),
@@ -123,11 +124,12 @@ export async function getOperationalReports(timeZone = "Africa/Kampala", range: 
     count("patients", orgId),
     count("queue_entries", orgId, (q) => q.not("status", "in", "(completed,cancelled)")),
     debtorAging(orgId),
+    fetchOrganizationRows("appointments", "id,scheduled_start,status,reason,patients!appointments_patient_id_fkey(first_name,last_name,patient_number)", orgId, (query) => query.order("scheduled_start", { ascending: false }).limit(15)),
+    listQueueEntries(orgId).catch(() => []),
   ]);
 
   const appointments = appointmentResult;
   const encounters = encounterResult;
-  const queueRows = queueResult;
   const appointmentStatusCounts = new Map<string, number>();
   for (const row of appointments) appointmentStatusCounts.set(row.status, (appointmentStatusCounts.get(row.status) ?? 0) + 1);
   const queueStageNames = ["waiting_triage", "in_triage", "waiting_clinician", "with_clinician"];
@@ -154,5 +156,28 @@ export async function getOperationalReports(timeZone = "Africa/Kampala", range: 
     appointmentStatuses: [...appointmentStatusCounts.entries()].map(([status, count]) => ({ status, count })),
     queueStages: queueStageNames.map((status) => ({ status, count: queueStageCounts.get(status) ?? 0 })),
     debtorAging: aging,
+    recentAppointments: (recentAppointmentRows as Record<string, any>[]).map((row) => {
+      const patient = row.patients as { first_name?: string; last_name?: string; patient_number?: string } | null;
+      return {
+        id: row.id,
+        scheduledStart: row.scheduled_start,
+        status: row.status,
+        reason: row.reason ?? null,
+        patientName: patient ? `${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() : "—",
+        patientNumber: patient?.patient_number ?? null,
+      };
+    }),
+    queueDetails: queueRows.map((entry: any) => {
+      const patient = entry.encounters?.patients;
+      return {
+        id: entry.id,
+        status: entry.status,
+        priority: entry.priority,
+        checkedInAt: entry.checked_in_at,
+        patientName: patient ? `${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() : "—",
+        patientNumber: patient?.patient_number ?? null,
+        department: entry.departments?.name ?? null,
+      };
+    }),
   };
 }
