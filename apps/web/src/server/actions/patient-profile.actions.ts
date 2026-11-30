@@ -1,9 +1,14 @@
 "use server";
 import {revalidatePath} from "next/cache";
+import {redirect} from "next/navigation";
 import {patientProfileSchema} from "@clinic/validation";
 import {safeServerMessage} from "@/server/errors";
 import {requirePatient} from "@/server/auth/require-patient";
 import {updatePatientProfile} from "@/server/repositories/patient.repository";
+import {createClient} from "@/lib/supabase/server";
+import {createAdminClient} from "@/lib/supabase/admin";
+import {signOutUser} from "@/server/services/auth.service";
+import {logServerError} from "@/server/logging";
 
 export async function updatePatientProfileAction(_previous:unknown,formData:FormData){
   const {patient}=await requirePatient();
@@ -30,4 +35,20 @@ export async function updatePatientProfileAction(_previous:unknown,formData:Form
   }catch(error){
     return {error:safeServerMessage(error,"Unable to update profile. Please try again.")};
   }
+}
+
+export async function deletePatientAccountAction(){
+  const {user}=await requirePatient();
+  const supabase=await createClient();
+  const {error}=await supabase.rpc("delete_patient_account");
+  if(error)return {error:safeServerMessage(error,"Unable to delete your account. Please try again or contact the clinic.")};
+  try{
+    const admin=createAdminClient();
+    const {error:deleteError}=await admin.auth.admin.deleteUser(user.id);
+    if(deleteError)logServerError("patient-profile","auth-user-delete-failed",deleteError,{userId:user.id});
+  }catch(deleteError){
+    logServerError("patient-profile","auth-user-delete-failed",deleteError,{userId:user.id});
+  }
+  await signOutUser();
+  redirect("/");
 }
