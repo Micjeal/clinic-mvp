@@ -6068,3 +6068,35 @@ img { max-width: 100%; }
 /* Upcoming slot day groups */
 .portal-slot-day { margin-bottom: 1rem; }
 .portal-slot-day__label { margin: 0 0 .5rem; font-size: .78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--slate-600); }
+
+/* Patient directory (/staff/patients) */
+.patient-directory { display: grid; gap: .6rem; margin-bottom: 1rem; }
+.patient-directory__search { display: flex; align-items: center; gap: .6rem; padding: .55rem .8rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--white); box-shadow: var(--shadow-sm); }
+.patient-directory__search:focus-within { border-color: var(--teal-500); box-shadow: 0 0 0 3px var(--cyan-100); }
+.patient-directory__search svg { flex: 0 0 auto; color: var(--slate-500); }
+.patient-directory__search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; font: inherit; font-size: .92rem; color: var(--navy-950); }
+.patient-directory__count { display: flex; align-items: center; gap: .4rem; margin: 0; padding: 0 .25rem; font-size: .78rem; font-weight: 600; color: var(--slate-600); }
+.patient-directory__count svg { color: var(--teal-600); }
+.patient-directory__panel { padding: 0; overflow: hidden; }
+.patient-directory__list { list-style: none; margin: 0; padding: 0; }
+.patient-directory__row { display: grid; grid-template-columns: auto minmax(10rem,1.2fr) minmax(9rem,1fr) minmax(10rem,auto) auto; align-items: center; gap: 1rem; padding: .85rem 1.25rem; color: inherit; text-decoration: none; border-bottom: 1px solid var(--slate-100, #eef2f6); transition: background .15s; }
+.patient-directory__row:last-child { border-bottom: 0; }
+.patient-directory__row:hover { background: var(--blue-50); }
+.patient-directory__identity { display: grid; gap: .1rem; min-width: 0; }
+.patient-directory__identity strong { font-size: .9rem; color: var(--navy-950); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.patient-directory__identity small { font-size: .72rem; font-weight: 700; color: var(--teal-600); letter-spacing: .02em; }
+.patient-directory__contact { font-size: .8rem; color: var(--slate-600); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.patient-directory__meta { display: flex; align-items: center; gap: .55rem; font-size: .78rem; color: var(--slate-600); white-space: nowrap; }
+.patient-directory__sex { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .64rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; background: var(--blue-50); color: var(--slate-600); border: 1px solid var(--slate-200); }
+.patient-directory__sex--female { background: #fdf2f8; border-color: #fbcfe8; color: #be185d; }
+.patient-directory__sex--male { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.patient-directory__chevron { color: var(--slate-400); transition: transform .15s, color .15s; }
+.patient-directory__row:hover .patient-directory__chevron { color: var(--teal-600); transform: translateX(2px); }
+.patient-directory__empty { display: grid; justify-items: center; gap: .5rem; padding: 3rem 1.5rem; text-align: center; color: var(--slate-600); }
+.patient-directory__empty svg { color: var(--teal-600); }
+.patient-directory__empty h2 { margin: 0; font-size: 1.1rem; color: var(--navy-950); }
+.patient-directory__empty p { margin: 0 0 .5rem; font-size: .85rem; max-width: 26rem; }
+@media (max-width: 860px) {
+  .patient-directory__row { grid-template-columns: auto minmax(0,1fr) auto; gap: .75rem; padding: .8rem 1rem; }
+  .patient-directory__contact, .patient-directory__meta { display: none; }
+}
