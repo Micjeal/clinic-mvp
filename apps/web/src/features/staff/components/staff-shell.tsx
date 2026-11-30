@@ -32,11 +32,14 @@ import { Wrench,
   X,
   Ambulance,
   Droplets,
-  Receipt } from "lucide-react";
+  Receipt,
+  Bot,
+  Send } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { staffSignOutAction } from "@/server/actions/staff-auth.actions";
+import { staffAssistantAction, type AssistantLink } from "@/server/actions/staff-assistant.actions";
 import type { ClinicWorkItem, ClinicWorkSummary } from "@/server/services/clinic-work.service";
 
 type Context = { name: string; role: string; organization: string; permissions?: string[]; brandColor?: string; dateFormat?: string; timeFormat?: string; locale?: string; timezone?: string };
@@ -179,6 +182,7 @@ function AccountSection({ context }: { context: Context }) {
 }
 
 type CustomWorkItem = { id: string; title: string; note: string; createdAt: string };
+type ChatMessage = { role: "user" | "assistant"; text: string; links?: AssistantLink[] };
 
 const moduleLabels: Record<string, string> = {
   appointments: "Appointments", queue: "Queue", triage: "Triage", billing: "Billing",
@@ -208,12 +212,25 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
   const [customItems, setCustomItems] = useState<CustomWorkItem[]>([]);
   const [dismissed, setDismissed] = useState<string[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [chatInput, setChatInput] = useState("");
+  const [chatBusy, setChatBusy] = useState(false);
+  const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setCustomItems(readStored<CustomWorkItem[]>("ccare-aw-custom", []));
     setDismissed(readStored<string[]>("ccare-aw-dismissed", []));
+    setMessages(readStored<ChatMessage[]>("ccare-aw-chat", []));
     setHydrated(true);
   }, []);
+
+  useEffect(() => {
+    if (hydrated) window.localStorage.setItem("ccare-aw-chat", JSON.stringify(messages.slice(-30)));
+  }, [messages, hydrated]);
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ block: "end" });
+  }, [messages, chatBusy]);
 
   useEffect(() => {
     if (hydrated) window.localStorage.setItem("ccare-aw-custom", JSON.stringify(customItems));
@@ -241,6 +258,22 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
   const dismiss = (id: string, isCustom: boolean) => {
     if (isCustom) setCustomItems((current) => current.filter((item) => item.id !== id));
     else setDismissed((current) => [...current, id]);
+  };
+
+  const sendChat = async () => {
+    const text = chatInput.trim();
+    if (!text || chatBusy) return;
+    setChatInput("");
+    setMessages((current) => [...current, { role: "user", text }]);
+    setChatBusy(true);
+    try {
+      const reply = await staffAssistantAction(text);
+      setMessages((current) => [...current, { role: "assistant", text: reply.reply, links: reply.links }]);
+    } catch {
+      setMessages((current) => [...current, { role: "assistant", text: "Sorry, I couldn't answer that right now. Try rephrasing or open Clinic work for your task list." }]);
+    } finally {
+      setChatBusy(false);
+    }
   };
 
   return (
@@ -305,6 +338,37 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
             <div className="staff-aw__links">
               {links.map((link) => <Link href={link.href} key={link.href} onClick={onClose}>{link.label}</Link>)}
             </div>
+          </section>
+          <section aria-label="Assistant" className="staff-aw__chat-section">
+            <p className="staff-aw__section"><Bot aria-hidden="true" />Assistant</p>
+            <div className="staff-aw__chat">
+              {messages.length === 0 ? (
+                <p className="staff-aw__chat-empty">Ask how to do something — e.g. "how do I release a lab result" or "where do I record a payment".</p>
+              ) : messages.map((message, index) => (
+                <div className={`staff-aw__msg staff-aw__msg--${message.role}`} key={index}>
+                  <p>{message.text}</p>
+                  {message.links?.length ? (
+                    <span className="staff-aw__msg-links">
+                      {message.links.filter((link) => !link.permission || permissions.includes(link.permission)).map((link) => (
+                        <Link href={link.href} key={link.href} onClick={onClose}>{link.label} <ArrowUpRight aria-hidden="true" /></Link>
+                      ))}
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+              {chatBusy ? <div className="staff-aw__msg staff-aw__msg--assistant staff-aw__msg--busy"><p>Thinking…</p></div> : null}
+              <div ref={chatEndRef} />
+            </div>
+            <form className="staff-aw__chat-form" onSubmit={(event) => { event.preventDefault(); void sendChat(); }}>
+              <input
+                aria-label="Ask the assistant"
+                onChange={(event) => setChatInput(event.target.value)}
+                placeholder="Ask how to do something…"
+                type="text"
+                value={chatInput}
+              />
+              <button aria-label="Send message" disabled={chatBusy || !chatInput.trim()} type="submit"><Send aria-hidden="true" /></button>
+            </form>
           </section>
         </div>
         <footer className="staff-aw__footer"><kbd>Alt + W</kbd> toggle panel</footer>
