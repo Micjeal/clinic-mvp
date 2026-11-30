@@ -76,7 +76,7 @@ export async function issueBillingInvoice(invoiceId: string) {
   return invoiceId;
 }
 
-async function autoCreateInsuranceClaim(invoice: { id: string; patient_id: string; facility_id: string | null; total: number; currency_code: string }, orgId: string, actorId: string) {
+export async function autoCreateInsuranceClaim(invoice: { id: string; patient_id: string; facility_id: string | null; total: number; currency_code: string }, orgId: string, actorId: string | null) {
   try {
     const admin = (await import("@/lib/supabase/admin")).createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
     const { data: existing } = await admin.from("insurance_claims").select("id").eq("invoice_id", invoice.id).limit(1);

@@ -4,7 +4,7 @@ import {findOrganizationSettingsAdmin, DEFAULT_ORGANIZATION_SETTINGS} from "@/se
 import type {Json} from "@clinic/database";
 import {isTransactionalEmailConfigured,sendTransactionalEmail} from "@/server/services/email-delivery.service";
 
-export type NotificationType = "appointment_requested" | "appointment_confirmed" | "appointment_cancelled" | "appointment_status_changed" | "appointment_clinician_assigned" | "appointment_reminder" | "password_reset" | "result_ready";
+export type NotificationType = "appointment_requested" | "appointment_confirmed" | "appointment_cancelled" | "appointment_status_changed" | "appointment_clinician_assigned" | "appointment_reminder" | "password_reset" | "result_ready" | "invoice_issued";
 export type NotificationChannel = "in_app" | "email" | "sms";
 
 export type NotificationInput = {

@@ -56,6 +56,7 @@ const brandingSchema = z.object({
 });
 
 const paymentSchema = z.object({
+  auto_invoicing_enabled: boolField,
   mobile_money_provider: optionalText(60),
   mobile_money_number: optionalText(30),
   mobile_money_account_name: optionalText(120),
@@ -134,6 +135,7 @@ export async function updatePaymentSettingsAction(_prev: unknown, formData: Form
   try {
     const input = paymentSchema.parse(Object.fromEntries(formData));
     await updatePaymentSettings({
+      auto_invoicing_enabled: input.auto_invoicing_enabled,
       mobile_money_provider: input.mobile_money_provider || null,
       mobile_money_number: input.mobile_money_number || null,
       mobile_money_account_name: input.mobile_money_account_name || null,
