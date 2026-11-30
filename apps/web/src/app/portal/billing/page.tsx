@@ -1,6 +1,7 @@
-import { Wallet } from "lucide-react";
+import { Wallet, Smartphone } from "lucide-react";
 import { requirePatient } from "@/server/auth/require-patient";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { clinicOrganizationId } from "@/config/clinic";
 import { PatientPageHeader } from "@/features/patient/components/patient-content";
 
 export const metadata = { title: "Billing & Results" };
@@ -8,14 +9,18 @@ export const metadata = { title: "Billing & Results" };
 export default async function PortalBillingPage() {
   const { patient } = await requirePatient();
   const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
-  const [invoicesRes, labRes, imagingRes] = await Promise.all([
+  const [invoicesRes, labRes, imagingRes, settingsRes] = await Promise.all([
     admin.from("invoices").select("id,invoice_number,status,currency_code,total,balance,issued_at").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(50),
     admin.from("lab_results").select("id,result_value,unit,reference_range,abnormal_flag,result_text,resulted_at,lab_order_items!inner(lab_orders!inner(patient_id))").eq("lab_order_items.lab_orders.patient_id", patient.id).eq("patient_visible", true).order("resulted_at", { ascending: false }).limit(50),
     admin.from("imaging_reports").select("id,findings,impression,status,patient_visible,reported_at,imaging_orders!inner(patient_id)").eq("imaging_orders.patient_id", patient.id).eq("patient_visible", true).order("reported_at", { ascending: false }).limit(50),
+    admin.from("organization_settings").select("mobile_money_provider,mobile_money_number,mobile_money_account_name,payment_instructions").eq("organization_id", clinicOrganizationId()).maybeSingle(),
   ]);
   const invoices = invoicesRes.data ?? [];
   const labResults = labRes.data ?? [];
   const imagingReports = imagingRes.data ?? [];
+  const paySettings = settingsRes.data;
+  const hasBalance = invoices.some((inv) => Number(inv.balance) > 0);
+  const showMobileMoney = Boolean(paySettings?.mobile_money_number) && hasBalance;
 
   return (
     <div className="patient-portal-page">
@@ -30,6 +35,16 @@ export default async function PortalBillingPage() {
 
       <section className="patient-section">
         <div className="patient-section-heading"><div><p className="eyebrow">Payments</p><h2>Invoices</h2></div></div>
+        {showMobileMoney ? (
+          <div className="patient-pay-card">
+            <span className="patient-pay-card__icon"><Smartphone aria-hidden="true" /></span>
+            <div>
+              <h3>Pay with {paySettings?.mobile_money_provider || "mobile money"}</h3>
+              <p>Send payment to <strong>{paySettings?.mobile_money_number}</strong>{paySettings?.mobile_money_account_name ? <> · {paySettings.mobile_money_account_name}</> : null}. Quote your invoice number as the reference, then show your confirmation at reception so staff can record it.</p>
+              {paySettings?.payment_instructions ? <p className="patient-pay-card__note">{paySettings.payment_instructions}</p> : null}
+            </div>
+          </div>
+        ) : null}
         {invoices.length === 0 ? <div className="patient-empty-state"><Wallet aria-hidden="true" /><div><h3>No invoices yet</h3><p>Charges for your visits will appear here once billed.</p></div></div> : (
           <div className="patient-table-wrap"><table className="patient-table">
             <thead><tr><th>Invoice</th><th>Status</th><th className="patient-col-amount">Total</th><th className="patient-col-amount">Balance</th><th>Issued</th></tr></thead>

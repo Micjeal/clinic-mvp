@@ -8,6 +8,8 @@ import { ChargeCatalog } from "@/features/settings/components/charge-catalog";
 import { listStandardCharges } from "@/server/repositories/charge.repository";
 import { createClient } from "@/lib/supabase/server";
 import { PendingLabTests } from "@/features/settings/components/pending-lab-tests";
+import { SettingsForm } from "@/features/settings/components/settings-form";
+import { updatePaymentSettingsAction } from "@/server/actions/settings.actions";
 
 export const metadata = { title: "Billing & payments · Settings" };
 
@@ -50,6 +52,26 @@ export default async function BillingSettingsPage() {
           {METHODS.map((method) => <li key={method}>{method}</li>)}
         </ul>
       </StaffSection>
+      <div className="staff-form-page">
+        <SettingsForm
+          action={updatePaymentSettingsAction}
+          cancelHref="/staff/settings"
+          submitLabel="Save payment details"
+          sections={[
+            {
+              eyebrow: "Patient payments",
+              title: "Mobile money & payment instructions",
+              description: "Shown to patients on their portal billing page so they know where to send mobile money payments. Staff still record each payment manually after confirming it.",
+              fields: [
+                { name: "mobile_money_provider", label: "Mobile money provider", type: "text", defaultValue: context.effective.mobile_money_provider, placeholder: "e.g. MTN Mobile Money, Airtel Money", hint: "Leave blank to hide mobile money instructions." },
+                { name: "mobile_money_number", label: "Mobile money number", type: "text", defaultValue: context.effective.mobile_money_number, placeholder: "e.g. 0772 000 000" },
+                { name: "mobile_money_account_name", label: "Account name", type: "text", defaultValue: context.effective.mobile_money_account_name, placeholder: "Name the money is sent to" },
+                { name: "payment_instructions", label: "Extra payment instructions", type: "textarea", defaultValue: context.effective.payment_instructions, placeholder: "e.g. Send the invoice number as the reference, then show your receipt at reception.", wide: true, hint: "Optional note shown under the payment details." },
+              ],
+            },
+          ]}
+        />
+      </div>
       <StaffSection className="billing-settings-panel" title="Standard charges" eyebrow="Catalog" description="Stable fees used for automatic charge capture — consultation, triage, bed-day and procedures. Changing a price here affects new charges only.">
         <ChargeCatalog charges={await listStandardCharges(context.organization.id)} />
       </StaffSection>

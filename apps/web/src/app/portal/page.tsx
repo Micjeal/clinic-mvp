@@ -1,4 +1,4 @@
-import {ArrowRight,CalendarCheck2,CalendarDays,CalendarPlus,Clock3,MapPin,MessageCircle,UserRound} from "lucide-react";
+import {ArrowRight,CalendarCheck2,CalendarDays,CalendarPlus,Clock3,FileText,MapPin,MessageCircle,UserRound} from "lucide-react";
 import Link from "next/link";
 
 import {StatusChip} from "@/features/appointments/components/status-chip";
@@ -13,6 +13,7 @@ export const metadata={title:"Patient portal"};
 const quickActions=[
   {href:"/portal/appointments/new",title:"Book Appointment",description:"Request a preferred date and time for your next visit.",icon:CalendarPlus},
   {href:"/portal/appointments",title:"View Appointments",description:"Track requests, scheduled visits and appointment history.",icon:CalendarDays},
+  {href:"/portal/visits",title:"Visit Summaries",description:"Review diagnoses, medications and discharge instructions from completed visits.",icon:FileText},
   {href:"/portal/profile",title:"Update Profile",description:"Review the personal and contact details linked to your account.",icon:UserRound},
   {href:"/portal/help",title:"Contact Clinic",description:"Find help with appointments and available clinic contacts.",icon:MessageCircle},
 ] as const;

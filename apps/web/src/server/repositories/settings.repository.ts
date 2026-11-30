@@ -32,6 +32,10 @@ export const DEFAULT_ORGANIZATION_SETTINGS: Omit<OrganizationSettings, "organiza
   appointment_reminders_enabled: false,
   reminder_hours_before: 24,
   brand_color: "#0d9488",
+  mobile_money_provider: null,
+  mobile_money_number: null,
+  mobile_money_account_name: null,
+  payment_instructions: null,
 };
 
 export async function findOrganizationSettings(organizationId: string) {

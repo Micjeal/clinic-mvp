@@ -1680,9 +1680,13 @@ export type Database = {
           email_notifications_enabled: boolean
           sms_notifications_enabled: boolean
           in_app_notifications_enabled: boolean
+          mobile_money_account_name: string | null
+          mobile_money_number: string | null
+          mobile_money_provider: string | null
           online_booking_enabled: boolean
           organization_id: string
           patient_cancellation_enabled: boolean
+          payment_instructions: string | null
           reminder_hours_before: number
           updated_at: string
           updated_by: string | null
@@ -1700,9 +1704,13 @@ export type Database = {
           email_notifications_enabled?: boolean
           sms_notifications_enabled?: boolean
           in_app_notifications_enabled?: boolean
+          mobile_money_account_name?: string | null
+          mobile_money_number?: string | null
+          mobile_money_provider?: string | null
           online_booking_enabled?: boolean
           organization_id: string
           patient_cancellation_enabled?: boolean
+          payment_instructions?: string | null
           reminder_hours_before?: number
           updated_at?: string
           updated_by?: string | null
@@ -1720,9 +1728,13 @@ export type Database = {
           email_notifications_enabled?: boolean
           sms_notifications_enabled?: boolean
           in_app_notifications_enabled?: boolean
+          mobile_money_account_name?: string | null
+          mobile_money_number?: string | null
+          mobile_money_provider?: string | null
           online_booking_enabled?: boolean
           organization_id?: string
           patient_cancellation_enabled?: boolean
+          payment_instructions?: string | null
           reminder_hours_before?: number
           updated_at?: string
           updated_by?: string | null

@@ -11,6 +11,7 @@ import {
   updateGeneralSettings,
   updateLocalizationSettings,
   updateNotificationSettings,
+  updatePaymentSettings,
   createCustomRole,
   updateCustomRole,
   updateOrganizationProfile,
@@ -54,6 +55,13 @@ const brandingSchema = z.object({
   brand_color: z.string().trim().regex(/^#[0-9a-fA-F]{6}$/, "Use a hex colour like #0d9488"),
 });
 
+const paymentSchema = z.object({
+  mobile_money_provider: optionalText(60),
+  mobile_money_number: optionalText(30),
+  mobile_money_account_name: optionalText(120),
+  payment_instructions: optionalText(500),
+});
+
 const organizationSchema = z.object({
   name: z.string().trim().min(2).max(120),
   legal_name: optionalText(160),
@@ -76,6 +84,7 @@ function revalidateSettings() {
   revalidatePath("/staff/settings/appointments");
   revalidatePath("/staff/settings/notifications");
   revalidatePath("/staff/settings/branding");
+  revalidatePath("/staff/settings/billing");
   revalidatePath("/staff/settings/organization");
   revalidatePath("/staff/settings/localization");
   revalidatePath("/staff/settings/facilities");
@@ -118,6 +127,24 @@ export async function updateNotificationSettingsAction(_prev: unknown, formData:
   } catch (error) {
     logServerError("settings", "notifications-update-failed", error);
     return { error: safeServerMessage(error, "We couldn't save the notification settings.") };
+  }
+}
+
+export async function updatePaymentSettingsAction(_prev: unknown, formData: FormData) {
+  try {
+    const input = paymentSchema.parse(Object.fromEntries(formData));
+    await updatePaymentSettings({
+      mobile_money_provider: input.mobile_money_provider || null,
+      mobile_money_number: input.mobile_money_number || null,
+      mobile_money_account_name: input.mobile_money_account_name || null,
+      payment_instructions: input.payment_instructions || null,
+    });
+    revalidateSettings();
+    revalidatePath("/portal/billing");
+    return { success: true };
+  } catch (error) {
+    logServerError("settings", "payments-update-failed", error);
+    return { error: safeServerMessage(error, "We couldn't save the payment settings.") };
   }
 }
 
