@@ -2,18 +2,20 @@
 
 import { useState, useTransition } from "react";
 import { createInventoryItemAction, loadEssentialCatalogAction, recordMovementAction } from "@/server/actions/inventory.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Facility = { id: string; name: string };
 type Item = { id: string; sku: string; item_name: string; unit: string; on_hand_quantity: number };
 
 export function InventoryItemForm({ facilities }: { facilities: Facility[] }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createInventoryItemAction(null, formData);
       setMessage(result.error ?? "Item added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Facility<select name="facility_id" required><option value="">Choose…</option>{facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}</select></label>
       <label>SKU<input name="sku" placeholder="e.g. MED-AMX-500" required /></label>
@@ -29,6 +31,7 @@ export function InventoryItemForm({ facilities }: { facilities: Facility[] }) {
 }
 
 export function EssentialCatalogLoader({ facilities }: { facilities: Facility[] }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const [facilityId, setFacilityId] = useState("");
@@ -36,7 +39,7 @@ export function EssentialCatalogLoader({ facilities }: { facilities: Facility[] 
     <form action={(formData) => startTransition(async () => {
       const result = await loadEssentialCatalogAction(null, formData);
       setMessage(result.error ?? result.success ?? "");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="inventory-catalog-loader">
       <div className="inventory-catalog-loader__field">
         <label htmlFor="catalog-facility">Facility</label>
@@ -52,6 +55,7 @@ export function EssentialCatalogLoader({ facilities }: { facilities: Facility[] 
 }
 
 export function MovementForm({ item }: { item: Item }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
@@ -59,7 +63,7 @@ export function MovementForm({ item }: { item: Item }) {
       formData.set("item_id", item.id);
       const result = await recordMovementAction(null, formData);
       setMessage(result.error ?? "Movement recorded.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid">
       <input name="item_id" type="hidden" value={item.id} />
       <label>Type<select name="movement_type" required>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { approvePoAction, createPurchaseOrderAction, createSupplierAction, receivePoItemAction } from "@/server/actions/procurement.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Supplier = { id: string; name: string };
 type Item = { id: string; sku: string; item_name: string; unit: string };
@@ -75,6 +76,7 @@ export function PoForm({ suppliers, items, facilities }: { suppliers: Supplier[]
 }
 
 export function ApproveButton({ poId, status }: { poId: string; status: string }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   if (!["draft", "submitted"].includes(status)) return null;
@@ -83,7 +85,7 @@ export function ApproveButton({ poId, status }: { poId: string; status: string }
       <button className="btn btn--compact" disabled={pending} onClick={() => startTransition(async () => {
         const result = await approvePoAction(poId);
         setMessage(result.error ?? "");
-        if (!result.error) window.location.reload();
+        if (!result.error) refresh();
       })} type="button">{pending ? "Approving…" : "Approve"}</button>
       {message ? <span className="staff-table-empty">{message}</span> : null}
     </span>
@@ -91,13 +93,14 @@ export function ApproveButton({ poId, status }: { poId: string; status: string }
 }
 
 export function ReceiveForm({ itemId, remaining, itemName }: { itemId: string; remaining: number; itemName: string }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await receivePoItemAction(null, formData);
       setMessage(result.error ?? "Received — stock updated.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ minWidth: "14rem" }}>
       <input name="item_id" type="hidden" value={itemId} />
       <label>Qty received<input defaultValue={remaining} max={remaining} min="0.001" name="quantity_received" step="0.001" type="number" /></label>
@@ -107,13 +110,14 @@ export function ReceiveForm({ itemId, remaining, itemName }: { itemId: string; r
 }
 
 export function SupplierForm() {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createSupplierAction(null, formData);
       setMessage(result.error ?? "Supplier added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Name<input name="name" required /></label>
       <label>Contact person<input name="contact_person" /></label>

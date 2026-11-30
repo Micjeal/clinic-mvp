@@ -4,6 +4,7 @@ import { listPatients } from "@/server/services/patient-records.service";
 import { AuthorizationError } from "@/server/errors";
 import Link from "next/link";
 import { Search, Users, ArrowRight } from "lucide-react";
+import { SoftGetForm } from "@/components/forms/soft-get-form";
 
 export const metadata = { title: "Patients" };
 
@@ -53,11 +54,11 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
     <div className="staff-page">
       <StaffPageHeader eyebrow="Records" title="Patients" description="Search the patient register and open a full medical record." />
       <div className="patient-directory">
-        <form className="patient-directory__search" method="get">
+        <SoftGetForm className="patient-directory__search">
           <Search aria-hidden="true" size={17} />
           <input defaultValue={term} name="q" placeholder="Search name, patient number or phone…" />
           <button className="btn btn--compact" type="submit">Search</button>
-        </form>
+        </SoftGetForm>
         <p className="patient-directory__count" role="status">
           <Users aria-hidden="true" size={14} />
           {patients.length === 0 ? "No patients found" : `${patients.length} patient${patients.length === 1 ? "" : "s"}${term ? ` matching “${term}”` : " on the register"}`}

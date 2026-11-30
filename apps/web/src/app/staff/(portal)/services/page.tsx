@@ -6,6 +6,7 @@ import {StaffAccessDenied} from "@/features/staff/components/access-denied";
 import {AuthorizationError} from "@/server/errors";
 import {StatusBadge, CatalogPagination, CatalogEmpty, CatalogStats} from "@/features/catalog/catalog-ui";
 import {ActiveToggle} from "@/features/catalog/catalog-forms";
+import {SoftGetForm} from "@/components/forms/soft-get-form";
 
 export const metadata = {title: "Services"};
 
@@ -39,12 +40,12 @@ export default async function ServicesPage({searchParams}: {searchParams: Promis
       {label: "Online-bookable", value: stats.bookable, hint: "public, active and timed"},
       {label: "Departments", value: departments.total},
     ]} />
-    <form className="staff-directory-filters" method="get">
+    <SoftGetForm className="staff-directory-filters">
       <label className="staff-directory-search"><span className="sr-only">Search services</span><input name="search" placeholder="Search name or code" type="search" defaultValue={params.search ?? ""} /></label>
       <label><span className="sr-only">Department</span><select name="department" defaultValue={params.department ?? ""}><option value="">All departments</option><option value="none">Organization-wide</option>{departments.items.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
       <label><span className="sr-only">Status</span><select name="status" defaultValue={params.status ?? "all"}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
       <button className="btn btn-secondary" type="submit">Filter</button>
-    </form>
+    </SoftGetForm>
     {result.items.length ? <div className="staff-panel"><div className="staff-panel-table-wrap"><table className="staff-table">
       <caption className="sr-only">Services</caption>
       <thead><tr><th>Service</th><th>Type</th><th>Department</th><th>Price</th><th>Duration</th><th className="staff-col-status">Status</th><th><span className="sr-only">Actions</span></th></tr></thead>

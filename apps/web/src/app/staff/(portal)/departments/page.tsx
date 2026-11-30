@@ -5,6 +5,7 @@ import {StaffPageHeader} from "@/features/staff/components/staff-content";
 import {StaffAccessDenied} from "@/features/staff/components/access-denied";
 import {AuthorizationError} from "@/server/errors";
 import {StatusBadge, CatalogPagination, CatalogEmpty, CatalogStats} from "@/features/catalog/catalog-ui";
+import {SoftGetForm} from "@/components/forms/soft-get-form";
 
 function departmentFilterSummary(search: string, facility: string, status: string, facilities: {id: string; name: string}[]) {
   const selectedFacility = facilities.find((item) => item.id === facility)?.name;
@@ -47,13 +48,13 @@ export default async function DepartmentsPage({searchParams}: {searchParams: Pro
       {label: "Publicly visible", value: stats.public, hint: "shown on the website"},
       {label: "Facilities", value: facilities.length},
     ]} />
-    <form className="staff-directory-filters staff-departments-filters" method="get">
+    <SoftGetForm className="staff-directory-filters staff-departments-filters">
       <div className="staff-departments-filters__intro"><strong>Find a department</strong><span>Search by name or code, then narrow by facility or status.</span></div>
       <label className="staff-directory-search"><span className="sr-only">Search departments</span><input name="search" placeholder="Search name or code" type="search" defaultValue={params.search ?? ""} /></label>
       <label><span className="staff-departments-filter-label">Facility</span><select name="facility" defaultValue={params.facility ?? ""}><option value="">All facilities</option>{facilities.map((facility) => <option key={facility.id} value={facility.id}>{facility.name}</option>)}</select></label>
       <label><span className="staff-departments-filter-label">Status</span><select name="status" defaultValue={params.status ?? "all"}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
       <button className="btn btn-secondary" type="submit">Apply filters</button>
-    </form>
+    </SoftGetForm>
     {result.items.length ? <section className="staff-panel staff-departments-results" aria-labelledby="department-results-title">
       <header className="staff-departments-results__heading"><div><p className="eyebrow">Directory</p><h2 id="department-results-title">Department list</h2><p>{result.total} department{result.total === 1 ? "" : "s"} in this organization</p></div><span className="staff-departments-results__count">Showing {result.items.length} of {result.total}</span></header>
       {activeFilters.length ? <div className="staff-departments-active-filters" aria-label="Applied filters">{activeFilters.map((filter) => <span key={filter}>{filter}</span>)}</div> : null}

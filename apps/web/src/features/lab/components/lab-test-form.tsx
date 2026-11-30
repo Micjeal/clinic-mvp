@@ -2,16 +2,18 @@
 
 import { useState, useTransition } from "react";
 import { createLabTestAction } from "@/server/actions/lab.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 export function LabTestForm({ departments, canManage }: { departments: { id: string; name: string }[]; canManage: boolean }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const refresh = useSoftRefresh();
   if (!canManage) return null;
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createLabTestAction(null, formData);
       setMessage(result.error ?? "Test added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Code<input name="code" placeholder="e.g. FBC" required /></label>
       <label>Name<input name="name" placeholder="Full blood count" required /></label>

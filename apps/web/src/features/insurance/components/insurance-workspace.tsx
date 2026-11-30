@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createClaimAction, createPolicyAction, createSchemeAction, processClaimAction, submitClaimAction } from "@/server/actions/insurance.actions";
+import { useSoftRefresh } from "@/lib/use-soft-refresh";
 
 type Invoice = { id: string; invoice_number: string; patient_id: string; total: number; balance: number; currency_code: string; patients?: { first_name?: string; last_name?: string; patient_number?: string } | null };
 type Scheme = { id: string; name: string; scheme_type: string; coverage_percent: number };
@@ -57,12 +58,13 @@ export function ClaimForm({ invoices, schemes, patients, facilities }: { invoice
 }
 
 export function ClaimActions({ claimId, status, canProcess }: { claimId: string; status: string; canProcess: boolean }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   const run = (fn: () => Promise<{ error?: string }>) => startTransition(async () => {
     const result = await fn();
     setMessage(result.error ?? "");
-    if (!result.error) window.location.reload();
+    if (!result.error) refresh();
   });
   return (
     <div>
@@ -84,13 +86,14 @@ function processInline(claimId: string, action: "under_review") {
 }
 
 function ProcessForm({ claimId }: { claimId: string }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await processClaimAction(null, formData);
       setMessage(result.error ?? "Done.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginTop: "1rem" }}>
       <input name="claim_id" type="hidden" value={claimId} />
       <label>Decision<select name="action"><option value="approved">Approve</option><option value="denied">Deny</option><option value="paid">Mark paid</option></select></label>
@@ -102,13 +105,14 @@ function ProcessForm({ claimId }: { claimId: string }) {
 }
 
 export function SchemeForm() {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createSchemeAction(null, formData);
       setMessage(result.error ?? "Scheme added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Name<input name="name" placeholder="e.g. NHIF" required /></label>
       <label>Type<select name="scheme_type" defaultValue="private"><option value="nhif">NHIF</option><option value="private">Private</option><option value="employer">Employer</option><option value="community">Community</option><option value="other">Other</option></select></label>
@@ -122,13 +126,14 @@ export function SchemeForm() {
 }
 
 export function PolicyForm({ patients, schemes }: { patients: Patient[]; schemes: Scheme[] }) {
+  const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createPolicyAction(null, formData);
       setMessage(result.error ?? "Policy added.");
-      if (!result.error) window.location.reload();
+      if (!result.error) refresh();
     })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
       <label>Patient<select name="patient_id" required><option value="">Choose…</option>{patients.map((p) => <option key={p.id} value={p.id}>{p.first_name} {p.last_name}</option>)}</select></label>
       <label>Scheme<select name="insurance_scheme_id" required><option value="">Choose…</option>{schemes.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
