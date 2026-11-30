@@ -3708,6 +3708,63 @@ a.staff-kpi:hover { border-color: #bcd2e0; box-shadow: 0 10px 22px rgba(12, 39, 
 .staff-nav a .staff-nav__badge--warning { color: #fde68a; border-color: rgba(251,191,36,.28); background: rgba(217,119,6,.2); }
 .staff-nav a .staff-nav__badge--info { color: #bae6fd; border-color: rgba(56,189,248,.25); background: rgba(2,132,199,.18); }
 .staff-nav a .staff-nav__badge--all { color: #fff; border-color: rgba(255,255,255,.18); background: rgba(255,255,255,.14); }
+
+/* Contact page */
+.contact-page .page-hero { position: relative; overflow: hidden; padding-block: clamp(3.25rem, 6vw, 5rem); background: var(--blue-50); }
+.contact-page .page-hero .eyebrow { color: var(--teal-700); }
+.contact-page .page-hero h1 { max-width: 14ch; font-size: clamp(2.25rem, 4.5vw, 3.8rem); }
+.contact-page .page-hero > div > p:last-child { max-width: 40rem; margin-top: 1rem; font-size: 1rem; }
+.contact-page__options { padding-bottom: clamp(2.75rem, 5vw, 4.5rem); }
+.contact-page__section-heading { display: flex; align-items: end; justify-content: space-between; gap: 2rem; margin-bottom: 1.4rem; }
+.contact-page__section-heading h2 { margin-top: .35rem; color: var(--navy-950); font-size: clamp(1.45rem, 2.6vw, 2rem); }
+.contact-page__section-heading > p { max-width: 24rem; margin: 0 0 .2rem; color: var(--slate-600); font-size: .85rem; }
+.contact-page .contact-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .8rem; }
+.contact-page .contact-card { min-height: 6.5rem; flex-direction: row; align-items: center; gap: .9rem; border-radius: 14px; padding: 1rem; box-shadow: 0 3px 14px rgba(10,39,66,.035); text-decoration: none; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.contact-page a.contact-card:hover { border-color: #9bcbd0; box-shadow: 0 10px 26px rgba(10,39,66,.08); transform: translateY(-2px); }
+.contact-page__icon { width: 2.7rem; height: 2.7rem; display: grid; flex: 0 0 auto; place-items: center; border: 1px solid #d7e9e9; border-radius: 12px; background: #eff8f7; color: var(--teal-700); }
+.contact-page__icon svg { width: 1.15rem; height: 1.15rem; }
+.contact-page__card-copy { min-width: 0; display: grid; flex: 1; gap: .25rem; }
+.contact-page__card-copy strong { color: var(--navy-950); font-size: .85rem; }
+.contact-page__card-copy > span { overflow-wrap: anywhere; color: var(--slate-600); font-size: .78rem; line-height: 1.45; }
+.contact-page__card-arrow { width: 1rem; flex: 0 0 auto; color: var(--slate-500); }
+.contact-page .contact-card--emergency { border-color: #f1d5d3; }
+.contact-page .contact-card--emergency .contact-page__icon { border-color: #f1d5d3; background: #fff5f4; color: #b54743; }
+.contact-page .contact-card--emergency .contact-page__card-copy strong { color: #9f332f; }
+.contact-page__message { padding-block: clamp(3rem, 6vw, 5rem); }
+.contact-page .contact-form-layout { grid-template-columns: minmax(15rem, .72fr) minmax(0, 1.28fr); gap: clamp(2rem, 6vw, 5rem); align-items: start; }
+.contact-page__form-intro { position: sticky; top: 7rem; }
+.contact-page__form-intro h2 { max-width: 12ch; margin-top: .4rem; color: var(--navy-950); font-size: clamp(1.8rem, 3vw, 2.55rem); line-height: 1.1; }
+.contact-page__form-intro > p:not(.eyebrow) { max-width: 29rem; margin-top: .8rem; color: var(--slate-600); font-size: .9rem; line-height: 1.65; }
+.contact-page__privacy { display: grid; grid-template-columns: auto 1fr; gap: .75rem; margin-top: 1.4rem; border: 1px solid #eadfbe; border-radius: 12px; padding: .9rem; background: #fffaf0; }
+.contact-page__privacy > svg { width: 1.1rem; height: 1.1rem; margin-top: .1rem; color: #9a6a12; }
+.contact-page__privacy p, .contact-page__privacy strong, .contact-page__privacy span { display: block; }
+.contact-page__privacy p { margin: 0; }
+.contact-page__privacy strong { color: #684b18; font-size: .78rem; }
+.contact-page__privacy span { margin-top: .25rem; color: #715d39; font-size: .73rem; line-height: 1.5; }
+.contact-page__booking-link { display: inline-flex; align-items: center; gap: .55rem; margin-top: 1.3rem; color: var(--teal-700); font-size: .82rem; font-weight: 700; text-decoration: none; }
+.contact-page__booking-link svg { width: 1rem; height: 1rem; }
+.contact-page__booking-link svg:last-child { margin-left: .2rem; }
+.contact-page .contact-form { gap: 1.1rem; border-radius: 16px; padding: clamp(1rem, 3vw, 1.6rem); box-shadow: 0 12px 34px rgba(10,39,66,.06); }
+.contact-page .contact-form label { color: var(--navy-900); font-size: .8rem; font-weight: 650; }
+.contact-page .contact-form input, .contact-page .contact-form textarea { margin-top: .4rem; border-radius: 9px; }
+.contact-page .contact-form textarea { min-height: 8.5rem; }
+.contact-page .contact-form > .btn { min-height: 2.9rem; justify-self: start; padding-inline: 1.25rem; }
+.contact-page__locations { padding-top: clamp(3rem, 6vw, 5rem); }
+.contact-page__facility { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 1rem; min-height: 0; border-radius: 14px; padding: 1.1rem; }
+.contact-page__facility .contact-page__icon { background: var(--blue-50); }
+.contact-page__facility-copy h3 { margin-top: .25rem; color: var(--navy-950); font-size: 1rem; }
+.contact-page__facility-copy .facility-location { margin-top: .25rem; color: var(--slate-600); font-size: .78rem; }
+.contact-page__facility-link { display: inline-flex; align-items: center; gap: .35rem; color: var(--teal-700); font-size: .78rem; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.contact-page__facility-link svg { width: .95rem; height: .95rem; }
+@media (max-width: 760px) {
+  .contact-page__section-heading { align-items: start; flex-direction: column; gap: .5rem; }
+  .contact-page .contact-form-layout { grid-template-columns: 1fr; gap: 1.5rem; }
+  .contact-page__form-intro { position: static; }
+}
+@media (max-width: 520px) {
+  .contact-page__facility { grid-template-columns: auto minmax(0, 1fr); }
+  .contact-page__facility-link { grid-column: 2; }
+}
 .staff-shell.is-collapsed .staff-nav a .staff-nav__badge { position: absolute; top: .12rem; right: .1rem; min-width: .55rem; width: .55rem; height: .55rem; overflow: hidden; border: 1px solid #12252d; padding: 0; color: transparent; font-size: 0; }
 .staff-shell.is-collapsed .staff-nav a { position: relative; }
 .clinic-work-page { display: grid; gap: 1.25rem; }

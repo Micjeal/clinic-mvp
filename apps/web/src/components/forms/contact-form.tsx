@@ -6,7 +6,7 @@ import { submitContactAction } from "@/server/actions/contact.actions";
 
 function Submit() {
   const { pending } = useFormStatus();
-  return <button className="btn" disabled={pending} type="submit">{pending ? "Sending…" : "Send message"}</button>;
+  return <button className="btn" disabled={pending} type="submit">{pending ? "Sending..." : "Send message"}</button>;
 }
 
 export function ContactForm() {
