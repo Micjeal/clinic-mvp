@@ -165,7 +165,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
                       <td>
                         <div className="lab-order-progress">
                           <span className="lab-order-progress__bar" aria-hidden="true"><i style={{ width: `${progress.percent}%` }} /></span>
-                          <em>{progress.approved}/{progress.total} approved</em>
+                          <em>{progress.approved}/{progress.total} approved{progress.total - progress.approved > 0 ? <> · <strong className="lab-order-missing">{progress.total - progress.approved} missing</strong></> : null}</em>
                         </div>
                       </td>
                       <td><span className={`lab-order-status-chip lab-order-status-chip--${statusTone(order, progress)}`}>{statusLabel}</span><small className="lab-order-next-label">{progress.stage === "done" || progress.stage === "cancelled" ? "—" : ITEM_STAGE_ACTION[progress.stage]}</small></td>
@@ -194,7 +194,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
                   <p className="lab-order-card__meta">{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" · ") || "Patient number unavailable"}</p>
                   <div className="lab-order-progress">
                     <span className="lab-order-progress__bar" aria-hidden="true"><i style={{ width: `${progress.percent}%` }} /></span>
-                    <em>{progress.approved}/{progress.total} approved · {progress.released} released</em>
+                    <em>{progress.approved}/{progress.total} approved · {progress.released} released{progress.total - progress.approved > 0 ? <> · <strong className="lab-order-missing">{progress.total - progress.approved} missing results</strong></> : null}</em>
                   </div>
                   <footer className="lab-order-card__footer">
                     <span>{progress.stage === "done" || progress.stage === "cancelled" ? "No action needed" : ITEM_STAGE_ACTION[progress.stage]}</span>

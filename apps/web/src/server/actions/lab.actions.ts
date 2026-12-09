@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeServerMessage } from "@/server/errors";
 import { logServerError } from "@/server/logging";
-import { approveAndReleaseLabResult, approveLabResultAction as approveResult, collectLabSample, createLabOrder, createLabTest, saveLabResult, setLabItemProcessing, setLabResultVisibility } from "@/server/services/lab.service";
+import { approveAndReleaseLabResult, approveLabResultAction as approveResult, collectLabSample, createLabOrder, createLabTest, getOutstandingLabTestsForEncounter, saveLabResult, setLabItemProcessing, setLabResultVisibility } from "@/server/services/lab.service";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 
@@ -29,6 +29,16 @@ export async function createLabOrderAction(_prev: unknown, formData: FormData) {
   } catch (error) {
     logServerError("lab", "order-create-failed", error);
     return { error: safeServerMessage(error, "We couldn't create the lab order.") };
+  }
+}
+
+export async function getOutstandingLabTestsAction(encounterId: string) {
+  try {
+    const tests = await getOutstandingLabTestsForEncounter(encounterId);
+    return { tests };
+  } catch (error) {
+    logServerError("lab", "outstanding-tests-failed", error);
+    return { tests: [], error: safeServerMessage(error, "We couldn't load pending tests.") };
   }
 }
 

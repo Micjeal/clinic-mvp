@@ -22,6 +22,13 @@ export async function getLabOrder(id: string) {
   return order;
 }
 
+export async function getOutstandingLabTestsForEncounter(encounterId: string) {
+  const { orgId } = await orgContext(Permissions.LAB_ORDER);
+  const encounter = (await repo.listOrderableEncounters(orgId)).find((item) => item.id === encounterId);
+  if (!encounter) throw new NotFoundError("Encounter not found");
+  return repo.listOutstandingLabTests(orgId, encounter.patient_id);
+}
+
 export async function getLabTests() {
   const { orgId } = await orgContext(Permissions.LAB_READ);
   return repo.listLabTests(orgId, true);
