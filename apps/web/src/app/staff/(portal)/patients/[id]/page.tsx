@@ -67,8 +67,17 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <div className="staff-panel__header"><h2>Lab results</h2><span className="staff-table-sub">{timeline.labResults.length}</span></div>
           {timeline.labResults.length === 0 ? <p className="staff-table-empty">None.</p> : (
             <ul className="staff-simple-list">{timeline.labResults.map((r) => {
-              const test = r.lab_tests as { name?: string; code?: string } | null;
-              return <li key={r.id}><span>{test?.name ?? "Test"} - {r.result_value ?? "-"}{r.result_unit ? ` ${r.result_unit}` : ""} <em>{r.abnormal_flag}</em></span><span>{new Date(r.resulted_at ?? "").toLocaleDateString()}</span></li>;
+              const item = r.lab_order_items as { lab_tests?: { name?: string; code?: string } | null } | null;
+              const test = item?.lab_tests;
+              const value = r.result_value ? `${r.result_value}${r.unit ? ` ${r.unit}` : ""}` : r.result_text;
+              return <li key={r.id}>
+                <span>
+                  <strong>{test?.name ?? "Test"}</strong>{test?.code ? ` (${test.code})` : ""} - {value ?? "No value"}
+                  {r.abnormal_flag ? <> <em className={`lab-flag lab-flag--${String(r.abnormal_flag).toLowerCase()}`}>{r.abnormal_flag}</em></> : null}
+                  {!r.approved_at ? <> <span className="lab-flag lab-flag--pending">Pending approval</span></> : null}
+                </span>
+                <span>{r.resulted_at || r.approved_at ? new Date(r.resulted_at ?? r.approved_at!).toLocaleDateString() : "—"}</span>
+              </li>;
             })}</ul>
           )}
         </section>

@@ -112,8 +112,8 @@ export function ImagingStatusButtons({ orderId, status }: { orderId: string; sta
     setMessage(result.error ?? "");
     if (!result.error) refresh();
   });
-  const next = status === "ordered" ? "scheduled" : status === "scheduled" ? "in_progress" : status === "in_progress" ? "completed" : null;
-  const labels: Record<string, string> = { scheduled: "Mark scheduled", in_progress: "Start exam", completed: "Complete" };
+  const next = status === "ordered" ? "scheduled" : status === "scheduled" ? "in_progress" : null;
+  const labels: Record<string, string> = { scheduled: "Mark scheduled", in_progress: "Start exam" };
   if (!next || status === "cancelled" || status === "completed") return message ? <span className="staff-table-empty">{message}</span> : null;
   return (
     <span style={{ display: "inline-flex", gap: ".4rem", alignItems: "center" }}>
