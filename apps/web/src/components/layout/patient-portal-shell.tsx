@@ -70,6 +70,27 @@ function formatNotificationTime(value:string){
   return new Intl.DateTimeFormat(undefined,{dateStyle:"medium",timeStyle:"short"}).format(new Date(value));
 }
 
+function playNotificationChime(){
+  try{
+    const Ctor=window.AudioContext||(window as unknown as {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
+    if(!Ctor)return;
+    const ctx=new Ctor();
+    const now=ctx.currentTime;
+    [880,1174.66].forEach((freq,index)=>{
+      const osc=ctx.createOscillator();
+      const gain=ctx.createGain();
+      const start=now+index*0.18;
+      osc.type="sine";osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0.0001,start);
+      gain.gain.exponentialRampToValueAtTime(0.18,start+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001,start+0.28);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(start);osc.stop(start+0.3);
+    });
+    window.setTimeout(()=>void ctx.close(),700);
+  }catch{/* audio unavailable */}
+}
+
 function NotificationBell({notifications}:{notifications:PortalNotification[]}){
   const router=useRouter();
   const [open,setOpen]=useState(false);
@@ -77,9 +98,28 @@ function NotificationBell({notifications}:{notifications:PortalNotification[]}){
   const [prevNotifications,setPrevNotifications]=useState(notifications);
   const buttonRef=useRef<HTMLButtonElement>(null);
   const panelRef=useRef<HTMLDivElement>(null);
+  const seenIds=useRef<Set<string>|null>(null);
   if(prevNotifications!==notifications){setPrevNotifications(notifications);setItems(notifications);}
   const unreadCount=items.filter(item=>!item.readAt).length;
-  useEffect(()=>{let alive=true;void listPortalNotificationsAction().then(list=>{if(alive)setItems(list);}).catch(()=>{});return()=>{alive=false};},[]);
+
+  useEffect(()=>{
+    let alive=true;
+    const poll=async()=>{
+      try{
+        const list=await listPortalNotificationsAction();
+        if(!alive)return;
+        if(seenIds.current){
+          const fresh=list.filter(item=>!item.readAt&&!seenIds.current!.has(item.id));
+          if(fresh.length)playNotificationChime();
+        }
+        seenIds.current=new Set(list.map(item=>item.id));
+        setItems(list);
+      }catch{/* keep last known list */}
+    };
+    void poll();
+    const timer=window.setInterval(poll,30000);
+    return()=>{alive=false;window.clearInterval(timer);};
+  },[]);
 
   useEffect(()=>{
     if(!open)return;
