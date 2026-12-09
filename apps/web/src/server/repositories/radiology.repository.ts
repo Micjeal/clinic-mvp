@@ -1,7 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 
-const ORDER_SELECT = "*,patients!imaging_orders_patient_id_fkey(id,first_name,last_name,patient_number),facilities!imaging_orders_facility_id_fkey(id,name),imaging_tests(id,code,name,modality,body_part,price,currency_code),imaging_reports(id,findings,impression,recommendations,status,reported_at,approved_at,patient_visible)";
+const ORDER_SELECT = "*,patients!imaging_orders_patient_id_fkey(id,first_name,last_name,patient_number,date_of_birth,sex),facilities!imaging_orders_facility_id_fkey(id,name),imaging_tests(id,code,name,modality,body_part,price,currency_code),imaging_reports(id,findings,impression,recommendations,status,reported_at,approved_at,patient_visible)";
 
 export async function listImagingOrders(organizationId: string): Promise<any[]> {
   const supabase = (await createClient()) as unknown as import("@supabase/supabase-js").SupabaseClient;

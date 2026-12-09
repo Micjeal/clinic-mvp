@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { Clock3 } from "lucide-react";
+import { Clock3, Search } from "lucide-react";
+import { SoftGetForm } from "@/components/forms/soft-get-form";
+import { patientMeta } from "@/lib/patient-meta";
 import { getQueue } from "@/server/services/reception.service";
 import { QueueAction } from "@/features/staff/components/reception-actions";
 import { StaffPageHeader } from "@/features/staff/components/staff-content";
@@ -22,19 +24,31 @@ function waitingSince(value: string) {
 
 export const metadata = { title: "Queue" };
 
-export default async function QueuePage() {
+export default async function QueuePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+  const { q } = await searchParams;
+  const term = (q ?? "").trim().toLowerCase();
   let entries, context;
   try { [entries, context] = await Promise.all([getQueue(), getStaffPortalContext()]); }
   catch (error) { if (error instanceof AuthorizationError) return <StaffAccessDenied />; throw error; }
+  const visible = term ? entries.filter((entry) => {
+    const patient = entry.encounters?.patients;
+    return `${patient?.first_name ?? ""} ${patient?.last_name ?? ""} ${patient?.patient_number ?? ""}`.toLowerCase().includes(term);
+  }) : entries;
   return <div className="staff-page">
     <StaffPageHeader eyebrow="Patient flow" title="Patient Queue" description="Track patients waiting for triage or clinician care." />
+    <SoftGetForm className="patient-directory__search lab-order-search">
+      <Search aria-hidden="true" size={17} />
+      <input defaultValue={q ?? ""} name="q" placeholder="Search patient name or number…" />
+      <button className="btn btn--compact" type="submit">Search</button>
+    </SoftGetForm>
+    {term ? <p className="patient-directory__count" role="status">{visible.length} patient{visible.length === 1 ? "" : "s"} matching “{q?.trim()}” · <Link href="/staff/queue">Clear</Link></p> : null}
     <div className="staff-queue-board">
       {stages.map(([status, label, permission]) => {
-        const group = entries.filter((entry) => entry.status === status).sort((a, b) => (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9) || new Date(a.checked_in_at).getTime() - new Date(b.checked_in_at).getTime());
+        const group = visible.filter((entry) => entry.status === status).sort((a, b) => (priorityRank[a.priority] ?? 9) - (priorityRank[b.priority] ?? 9) || new Date(a.checked_in_at).getTime() - new Date(b.checked_in_at).getTime());
         return <section className="staff-queue-group" key={status}>
           <header className="staff-queue-group__header"><div><p className="eyebrow">Queue stage</p><h2>{label}</h2></div><span className="staff-queue-count">{group.length}</span></header>
           {group.length ? <div className="staff-queue-cards">{group.map((entry) => { const patient = entry.encounters?.patients; const clinicianUserId = entry.encounters?.clinician_user_id ?? null; const isClinicalStage = status === "waiting_clinician" || status === "with_clinician"; const canClinical = context.permissions?.includes("queue.clinical") ?? false; const canOverride = context.permissions?.includes("queue.override") ?? false; const isAssignedClinician = clinicianUserId != null && clinicianUserId === context.userId; const canAct = !isClinicalStage || (isAssignedClinician ? canClinical : canOverride); const requiresOverride = isClinicalStage && canAct && !isAssignedClinician; return <article className="staff-queue-card" key={entry.id}>
-            <div className="staff-queue-card__identity"><h3>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h3><p>{patient?.patient_number ?? "Patient number unavailable"}</p></div>
+            <div className="staff-queue-card__identity"><h3>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h3><p>{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" · ") || "Patient number unavailable"}</p></div>
             <span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span>
             <dl><div><dt>Department</dt><dd>{entry.departments?.name ?? "Department unavailable"}</dd></div><div><dt>Waiting</dt><dd suppressHydrationWarning><Clock3 aria-hidden="true" />{waitingSince(entry.checked_in_at)}</dd></div></dl>
             <div className="staff-form-actions">

@@ -13,7 +13,9 @@ import {
   type LabItemLike,
 } from "@/lib/lab-workflow";
 import Link from "next/link";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, Search } from "lucide-react";
+import { SoftGetForm } from "@/components/forms/soft-get-form";
+import { patientMeta } from "@/lib/patient-meta";
 
 export const metadata = { title: "Laboratory" };
 
@@ -23,7 +25,7 @@ type LabOrder = {
   priority: string;
   ordered_at: string;
   clinician_notified_at?: string | null;
-  patients?: { id?: string; first_name?: string; last_name?: string; patient_number?: string } | null;
+  patients?: { id?: string; first_name?: string; last_name?: string; patient_number?: string; date_of_birth?: string | null; sex?: string | null } | null;
   lab_order_items?: LabItemLike[] | null;
 };
 
@@ -59,8 +61,9 @@ function sortOrders(a: { order: LabOrder; progress: ReturnType<typeof orderProgr
   return new Date(a.order.ordered_at).getTime() - new Date(b.order.ordered_at).getTime();
 }
 
-export default async function LabPage({ searchParams }: { searchParams: Promise<{ filter?: string }> }) {
-  const { filter: rawFilter = "all" } = await searchParams;
+export default async function LabPage({ searchParams }: { searchParams: Promise<{ filter?: string; q?: string }> }) {
+  const { filter: rawFilter = "all", q } = await searchParams;
+  const term = (q ?? "").trim().toLowerCase();
   const filter: FilterKey = FILTERS.some((tab) => tab.key === rawFilter) ? (rawFilter as FilterKey) : "all";
   let orders;
   try {
@@ -91,6 +94,12 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
       if (filter === "completed") return isLabOrderComplete(order);
       return true;
     })
+    .filter(({ order }) => {
+      if (!term) return true;
+      const patient = order.patients;
+      const haystack = `${patient?.first_name ?? ""} ${patient?.last_name ?? ""} ${patient?.patient_number ?? ""} ${order.id}`.toLowerCase();
+      return haystack.includes(term);
+    })
     .sort(sortOrders);
 
   const activeCount = counts.active;
@@ -119,6 +128,14 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
         <Link className="staff-kpi staff-kpi--link" href="/staff/lab?filter=all"><span>Total orders</span><strong>{counts.all}</strong></Link>
       </div>
 
+      <SoftGetForm className="patient-directory__search lab-order-search">
+        <input name="filter" type="hidden" value={filter === "all" ? "" : filter} />
+        <Search aria-hidden="true" size={17} />
+        <input defaultValue={q ?? ""} name="q" placeholder="Search patient name, number or order ID…" />
+        <button className="btn btn--compact" type="submit">Search</button>
+      </SoftGetForm>
+      {term ? <p className="patient-directory__count" role="status">{filtered.length} order{filtered.length === 1 ? "" : "s"} matching “{q?.trim()}” · <Link href={filter === "all" ? "/staff/lab" : `/staff/lab?filter=${filter}`}>Clear</Link></p> : null}
+
       <nav className="lab-filter-tabs" aria-label="Filter lab orders">
         {FILTERS.map((tab) => (
           <Link aria-current={filter === tab.key ? "page" : undefined} className={filter === tab.key ? "is-active" : ""} href={tab.key === "all" ? "/staff/lab" : `/staff/lab?filter=${tab.key}`} key={tab.key}>
@@ -143,7 +160,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
                           <small>Open order →</small>
                         </Link>
                       </td>
-                      <td>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}<span className="staff-table-sub">{patient.patient_number}</span></Link> : patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
+                      <td>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}<span className="staff-table-sub">{[patient.patient_number, patientMeta(patient)].filter(Boolean).join(" · ")}</span></Link> : patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
                       <td><span className={`lab-order-meta__chip lab-order-meta__chip--${order.priority}`}>{LAB_PRIORITY_LABEL[order.priority] ?? order.priority}</span></td>
                       <td>
                         <div className="lab-order-progress">
@@ -174,7 +191,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
                     <span className={`lab-order-meta__chip lab-order-meta__chip--${order.priority}`}>{LAB_PRIORITY_LABEL[order.priority] ?? order.priority}</span>
                   </header>
                   <h2>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2>
-                  <p className="lab-order-card__meta">{patient?.patient_number ?? "Patient number unavailable"}</p>
+                  <p className="lab-order-card__meta">{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" · ") || "Patient number unavailable"}</p>
                   <div className="lab-order-progress">
                     <span className="lab-order-progress__bar" aria-hidden="true"><i style={{ width: `${progress.percent}%` }} /></span>
                     <em>{progress.approved}/{progress.total} approved · {progress.released} released</em>
