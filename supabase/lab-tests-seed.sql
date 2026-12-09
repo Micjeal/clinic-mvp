@@ -92,4 +92,16 @@ begin
     price = excluded.price,
     currency_code = excluded.currency_code,
     is_active = excluded.is_active;
+
+  -- Mirror the same tests into the Settings → Billing standard_charges
+  -- catalog (category 'procedure'). Lab charges are priced from this
+  -- catalog first; lab_tests.price is only a fallback.
+  insert into public.standard_charges (organization_id, name, category, price, currency_code, is_active)
+  select organization_id, name, 'procedure', price, currency_code, is_active
+  from public.lab_tests
+  where organization_id = org_id
+  on conflict (organization_id, category, name) do update set
+    price = excluded.price,
+    currency_code = excluded.currency_code,
+    is_active = excluded.is_active;
 end $$;
