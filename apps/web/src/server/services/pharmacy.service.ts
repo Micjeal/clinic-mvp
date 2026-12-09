@@ -27,7 +27,7 @@ export async function getPrescription(id: string) {
 
 export async function getPrescriptionForm() {
   const { orgId } = await orgContext(Permissions.PRESCRIPTION_WRITE);
-  const [encounters, medications] = await Promise.all([labRepo.listOrderableEncounters(orgId), repo.listMedications(orgId)]);
+  const [encounters, medications] = await Promise.all([labRepo.listOrderableEncounters(orgId, { activeOnly: true }), repo.listMedications(orgId)]);
   const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
   const { data: stockRows } = await admin.from("inventory_items")
     .select("medication_id,on_hand_quantity")

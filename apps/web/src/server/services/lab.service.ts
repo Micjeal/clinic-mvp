@@ -29,15 +29,30 @@ export async function getOutstandingLabTestsForEncounter(encounterId: string) {
   return repo.listOutstandingLabTests(orgId, encounter.patient_id);
 }
 
+async function withCatalogPricing<T extends { name?: string | null; price?: number | null; currency_code?: string | null }>(orgId: string, tests: T[]) {
+  const catalog = await charges.listStandardCharges(orgId).catch(() => [] as { name?: string; category?: string; price?: number; currency_code?: string }[]);
+  // Effective price = Settings → Billing standard_charges catalog when a
+  // charge name contains the test name (procedure category preferred),
+  // otherwise the price stored on the test itself.
+  return tests.map((test) => {
+    const name = (test.name ?? "").toLowerCase();
+    if (!name) return test;
+    const match = catalog
+      .filter((charge) => Number(charge.price ?? 0) > 0 && (charge.name ?? "").toLowerCase().includes(name))
+      .sort((a, b) => (a.category === "procedure" ? 0 : 1) - (b.category === "procedure" ? 0 : 1))[0];
+    return match ? { ...test, price: Number(match.price), currency_code: match.currency_code ?? test.currency_code } : test;
+  });
+}
+
 export async function getLabTests() {
   const { orgId } = await orgContext(Permissions.LAB_READ);
-  return repo.listLabTests(orgId, true);
+  return withCatalogPricing(orgId, await repo.listLabTests(orgId, true));
 }
 
 export async function getLabOrderForm() {
   const { orgId } = await orgContext(Permissions.LAB_ORDER);
-  const [encounters, tests, departments] = await Promise.all([repo.listOrderableEncounters(orgId), repo.listLabTests(orgId), repo.listLabDepartments(orgId)]);
-  return { encounters, tests, departments };
+  const [encounters, tests, departments] = await Promise.all([repo.listOrderableEncounters(orgId, { activeOnly: true }), repo.listLabTests(orgId), repo.listLabDepartments(orgId)]);
+  return { encounters, tests: await withCatalogPricing(orgId, tests), departments };
 }
 
 export async function createLabOrder(input: { encounterId: string; priority: string; clinicalNotes: string | null; testIds: string[] }) {
@@ -267,12 +282,26 @@ async function chargeCompletedLabOrder(order: Record<string, unknown> | null) {
   const items = (order.lab_order_items ?? []) as { id?: string; status?: string; lab_tests?: { name?: string; code?: string; price?: number; currency_code?: string } | null }[];
   for (const item of items) {
     const test = item.lab_tests;
-    if (!item.id || !test || Number(test.price ?? 0) <= 0) continue;
+    if (!item.id || !test) continue;
+    // Pricing is catalog-driven: the Settings → Billing standard_charges
+    // catalog wins; lab_tests.price is only a fallback for unpriced tests.
+    let unitPrice = Number(test.price ?? 0);
+    let currencyCode = test.currency_code ?? "UGX";
+    try {
+      const { findStandardCharge } = await import("@/server/repositories/charge.repository");
+      const catalog = await findStandardCharge(orgId, "procedure", test.name ?? "").catch(() => null)
+        ?? await findStandardCharge(orgId, "other", test.name ?? "").catch(() => null);
+      if (catalog && Number(catalog.price ?? 0) > 0) {
+        unitPrice = Number(catalog.price);
+        currencyCode = catalog.currency_code ?? currencyCode;
+      }
+    } catch { /* fall back to the test's own price */ }
+    if (unitPrice <= 0) continue;
     try {
       await charges.insertCharge({
         organizationId: orgId, encounterId, patientId, facilityId,
         chargeType: "laboratory", description: `Lab: ${test.name ?? test.code ?? "test"}`,
-        quantity: 1, unitPrice: Number(test.price), currencyCode: test.currency_code ?? "UGX",
+        quantity: 1, unitPrice, currencyCode,
         sourceType: "lab_order_item", sourceId: item.id,
       });
     } catch {

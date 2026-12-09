@@ -34,9 +34,11 @@ export async function listLabDepartments(organizationId: string) {
   return data ?? [];
 }
 
-export async function listOrderableEncounters(organizationId: string) {
+export async function listOrderableEncounters(organizationId: string, opts: { activeOnly?: boolean } = {}) {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("encounters").select("id,patient_id,facility_id,department_id,started_at,status,patients!encounters_patient_id_fkey(id,first_name,last_name,patient_number)").eq("organization_id", organizationId).order("started_at", { ascending: false }).limit(500);
+  let query = supabase.from("encounters").select("id,patient_id,facility_id,department_id,started_at,status,patients!encounters_patient_id_fkey(id,first_name,last_name,patient_number)").eq("organization_id", organizationId);
+  if (opts.activeOnly) query = query.in("status", ["planned", "open", "on_hold"]);
+  const { data, error } = await query.order("started_at", { ascending: false }).limit(500);
   if (error) throw error;
   return data ?? [];
 }

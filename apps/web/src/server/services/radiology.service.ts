@@ -25,7 +25,7 @@ export async function getImagingOrder(id: string) {
 
 export async function getImagingOrderForm() {
   const { orgId } = await orgContext(Permissions.RADIOLOGY_ORDER);
-  const [encounters, tests] = await Promise.all([labRepo.listOrderableEncounters(orgId), repo.listImagingTests(orgId)]);
+  const [encounters, tests] = await Promise.all([labRepo.listOrderableEncounters(orgId, { activeOnly: true }), repo.listImagingTests(orgId)]);
   return { encounters, tests };
 }
 
