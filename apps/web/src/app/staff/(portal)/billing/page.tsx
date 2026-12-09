@@ -27,6 +27,10 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   let staff;
   try {
     staff = await requirePermission(Permissions.BILLING_READ);
+    try {
+      const { autoInvoicePendingCharges } = await import("@/server/services/auto-invoicing.service");
+      await autoInvoicePendingCharges(staff.membership.organization_id);
+    } catch { /* auto-invoicing sweep is best-effort */ }
     invoices = await listBillingInvoices();
   } catch (error) {
     if (error instanceof AuthorizationError) return <StaffAccessDenied />;

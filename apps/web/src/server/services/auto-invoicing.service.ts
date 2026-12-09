@@ -30,8 +30,9 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
 
   let query = admin
     .from("encounter_charges")
-    .select("id,organization_id,patient_id,facility_id,description,quantity,unit_price,total,currency_code")
+    .select("id,organization_id,patient_id,facility_id,description,quantity,unit_price,total,currency_code,encounters!inner(status)")
     .eq("status", "pending")
+    .eq("encounters.status", "completed")
     .order("created_at", { ascending: true })
     .limit(2000);
   if (organizationId) query = query.eq("organization_id", organizationId);
