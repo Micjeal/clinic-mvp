@@ -40,11 +40,11 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
   if (error) throw error;
   if (!charges?.length) return { invoices: 0, notified: 0 };
 
-  const settingsCache = new Map<string, { enabled: boolean; prefix: string; dueDays: number }>();
+  const settingsCache = new Map<string, { enabled: boolean; prefix: string; dueDays: number; taxRate: number }>();
   const orgNameCache = new Map<string, string>();
   const groups = new Map<string, PendingCharge[]>();
   for (const charge of charges as PendingCharge[]) {
-    const key = `${charge.organization_id}:${charge.patient_id}`;
+    const key = `${charge.organization_id}:${charge.patient_id}:${charge.facility_id ?? "none"}`;
     groups.set(key, [...(groups.get(key) ?? []), charge]);
   }
 
@@ -56,7 +56,7 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
     try {
       if (!settingsCache.has(orgId)) {
         const settings = { ...DEFAULT_ORGANIZATION_SETTINGS, ...(await findOrganizationSettingsAdmin(orgId) ?? {}) };
-        settingsCache.set(orgId, { enabled: settings.auto_invoicing_enabled, prefix: settings.invoice_prefix || "INV-", dueDays: settings.invoice_due_days ?? 14 });
+        settingsCache.set(orgId, { enabled: settings.auto_invoicing_enabled, prefix: settings.invoice_prefix || "INV-", dueDays: settings.invoice_due_days ?? 14, taxRate: Number(settings.default_tax_rate_percent ?? 0) });
       }
       const prefs = settingsCache.get(orgId)!;
       if (!prefs.enabled) continue;
@@ -65,7 +65,9 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
       const invoiceNumber = `${prefs.prefix}${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
       const currencyCode = patientCharges[0].currency_code ?? "UGX";
       const subtotal = patientCharges.reduce((sum, charge) => sum + Number(charge.total), 0);
-      const facilityId = patientCharges.find((charge) => charge.facility_id)?.facility_id ?? null;
+      const taxTotal = Math.round(subtotal * prefs.taxRate) / 100;
+      const grandTotal = Math.round((subtotal + taxTotal) * 100) / 100;
+      const facilityId = patientCharges[0].facility_id ?? null;
       if (!facilityId) { logServerError("auto-invoicing", "missing-facility", new Error("No facility on charges"), { patientId }); continue; }
 
       const now = new Date().toISOString();
@@ -78,8 +80,9 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
         status: "issued",
         currency_code: currencyCode,
         subtotal,
-        total: subtotal,
-        balance: subtotal,
+        tax_total: taxTotal,
+        total: grandTotal,
+        balance: grandTotal,
         issued_at: now,
         due_at: dueAt,
       }).select("id").single();
@@ -107,7 +110,7 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
 
       try {
         await autoCreateInsuranceClaim(
-          { id: invoice.id, patient_id: patientId, facility_id: facilityId, total: subtotal, currency_code: currencyCode },
+          { id: invoice.id, patient_id: patientId, facility_id: facilityId, total: grandTotal, currency_code: currencyCode },
           orgId,
           null,
         );
@@ -124,7 +127,7 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
       }
       const clinicName = orgNameCache.get(orgId) ?? "the clinic";
       const patientName = [patient.first_name, patient.last_name].filter(Boolean).join(" ") || undefined;
-      const amount = `${subtotal.toLocaleString()} ${currencyCode}`;
+      const amount = `${grandTotal.toLocaleString()} ${currencyCode}`;
       const base = {
         type: "invoice_issued" as const,
         recipientPatientId: patientId,
@@ -133,7 +136,7 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
         recipientName: patientName,
         subject: `New invoice from ${clinicName}`,
         message: `Invoice ${invoiceNumber} for ${amount} (${patientCharges.length} charge${patientCharges.length === 1 ? "" : "s"}) has been issued. View and pay it in your patient portal under Billing & Results.`,
-        metadata: { invoice_id: invoice.id, invoice_number: invoiceNumber, total: subtotal, currency_code: currencyCode },
+        metadata: { invoice_id: invoice.id, invoice_number: invoiceNumber, total: grandTotal, currency_code: currencyCode },
       };
       for (const channel of ["in_app", "email", "sms"] as const) {
         try { await sendNotification({ ...base, channel }); } catch (notifyError) { logServerError("auto-invoicing", "notify-failed", notifyError, { invoiceId: invoice.id, channel }); }
