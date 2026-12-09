@@ -11,7 +11,7 @@ export function LabTestForm({ departments, canManage }: { departments: { id: str
   const [message, setMessage] = useState("");
   const refresh = useSoftRefresh();
   if (!canManage) return null;
-  if (!open) return <button className="btn" onClick={() => setOpen(true)} type="button"><Plus aria-hidden="true" size={15} />Add a test</button>;
+  if (!open) return <button className="btn lab-add-panel__toggle" onClick={() => setOpen(true)} type="button"><Plus aria-hidden="true" size={15} />New test</button>;
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await createLabTestAction(null, formData);
