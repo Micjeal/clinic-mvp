@@ -87,9 +87,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
             {search || statusFilter !== "all" ? <Link className="billing-clear-filter" href="/staff/billing">Clear</Link> : null}
           </SoftGetForm>
           <div className="staff-table-wrap billing-invoice-table-wrap"><table className="staff-table billing-invoice-table">
-            <thead><tr><th>Invoice</th><th>Patient</th><th>Status</th><th className="staff-col-amount">Total</th><th className="staff-col-amount">Balance</th><th>Issued</th></tr></thead>
+            <thead><tr><th>Invoice</th><th>Patient</th><th>Status</th><th className="staff-col-amount">Total</th><th className="staff-col-amount">Balance</th><th>Issued</th><th>Due</th></tr></thead>
             <tbody>
-              {filteredInvoices.length === 0 ? <tr><td colSpan={6} className="staff-table-empty">{invoices.length ? "No invoices match those filters." : "No invoices yet. Create the first one to start billing."}</td></tr> :
+              {filteredInvoices.length === 0 ? <tr><td colSpan={7} className="staff-table-empty">{invoices.length ? "No invoices match those filters." : "No invoices yet. Create the first one to start billing."}</td></tr> :
                 filteredInvoices.map((invoice) => {
                   const patient = invoice.patients as { id?: string; first_name?: string; last_name?: string; patient_number?: string } | null;
                   return <tr key={invoice.id}>
@@ -97,8 +97,9 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                     <td>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "-"}{patient?.patient_number ? <span className="staff-table-sub billing-patient-number">{patient.patient_number}</span> : null}</td>
                     <td><span className={`staff-status staff-status--${invoice.status}`}>{STATUS_LABELS[invoice.status] ?? invoice.status}</span></td>
                     <td className="staff-col-amount">{Number(invoice.total).toLocaleString("en-UG")} {invoice.currency_code}</td>
-                    <td className="staff-col-amount">{Number(invoice.balance).toLocaleString("en-UG")} {invoice.balance > 0 ? invoice.currency_code : ""}</td>
-                    <td>{invoice.issued_at ? new Date(invoice.issued_at).toLocaleDateString("en-UG", { dateStyle: "medium" }) : "-"}</td>
+                    <td className="staff-col-amount">{Number(invoice.balance) > 0 ? `${Number(invoice.balance).toLocaleString("en-UG")} ${invoice.currency_code}` : "—"}</td>
+                    <td>{invoice.issued_at ? new Date(invoice.issued_at).toLocaleDateString("en-UG", { dateStyle: "medium" }) : "—"}</td>
+                    <td>{invoice.due_at ? new Date(invoice.due_at).toLocaleDateString("en-UG", { dateStyle: "medium" }) : "—"}</td>
                   </tr>;
                 })}
             </tbody>

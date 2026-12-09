@@ -16,6 +16,7 @@ type Charge = {
   facility_id: string | null;
   created_at: string;
   patients?: { first_name?: string; last_name?: string; patient_number?: string } | null;
+  encounters?: { status?: string; started_at?: string } | null;
 };
 
 const TYPE_LABELS: Record<string, string> = { consultation: "Consult", laboratory: "Lab", imaging: "Imaging", medication: "Rx", procedure: "Procedure", supply: "Supply", other: "Other" };
@@ -70,7 +71,7 @@ export function UnbilledCharges({ charges, facilities, canCreateInvoices = true 
                     {canCreateInvoices ? <td><input checked={selected.has(charge.id)} onChange={() => toggle(charge.id)} type="checkbox" /></td> : null}
                     <td>{patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
                     <td><span className="staff-table-sub">{TYPE_LABELS[charge.charge_type] ?? charge.charge_type}</span></td>
-                    <td>{charge.description}</td>
+                    <td>{charge.description}{charge.encounters && charge.encounters.status !== "completed" ? <span className="staff-table-sub unbilled-visit-note">Visit {charge.encounters.status === "cancelled" ? "cancelled" : "still open"} — auto-invoices when the visit completes</span> : null}</td>
                     <td className="staff-col-amount">{Number(charge.quantity)}</td>
                     <td className="staff-col-amount">{Number(charge.total).toLocaleString()} {charge.currency_code}</td>
                     <td>{String(charge.created_at).slice(0, 10)}</td>

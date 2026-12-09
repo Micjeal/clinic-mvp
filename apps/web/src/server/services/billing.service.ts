@@ -158,7 +158,7 @@ export async function listUnbilledCharges() {
   const staff = await requirePermission(Permissions.BILLING_READ);
   const orgId = staff.membership.organization_id;
   const supabase = (await (await import("@/lib/supabase/server")).createClient()) as unknown as import("@supabase/supabase-js").SupabaseClient;
-  const { data, error } = await supabase.from("encounter_charges").select("*,patients!encounter_charges_patient_id_fkey(id,first_name,last_name,patient_number)").eq("organization_id", orgId).eq("status", "pending").order("created_at", { ascending: false }).limit(300);
+  const { data, error } = await supabase.from("encounter_charges").select("*,patients!encounter_charges_patient_id_fkey(id,first_name,last_name,patient_number),encounters!encounter_charges_encounter_id_fkey(status,started_at)").eq("organization_id", orgId).eq("status", "pending").order("created_at", { ascending: false }).limit(300);
   if (error) throw error;
   return data ?? [];
 }
