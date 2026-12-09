@@ -6487,3 +6487,4 @@ img { max-width: 100%; }
   .lab-order-test-grid { grid-template-columns: 1fr; }
 }
 .clinic-work-search, .lab-order-search { margin-bottom: .9rem; max-width: 34rem; }
+.staff-queue-card__yours { display: inline-block; margin-right: .5rem; padding: .12rem .5rem; border-radius: 999px; background: #0D9488; color: #fff; font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
