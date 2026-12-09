@@ -6488,3 +6488,39 @@ img { max-width: 100%; }
 }
 .clinic-work-search, .lab-order-search { margin-bottom: .9rem; max-width: 34rem; }
 .staff-queue-card__yours { display: inline-block; margin-right: .5rem; padding: .12rem .5rem; border-radius: 999px; background: #0D9488; color: #fff; font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; vertical-align: middle; }
+
+/* ===== Patient record — identity hero, stats, edit ===== */
+.patient-hero { display: flex; align-items: center; gap: 1.1rem; padding: 1.15rem 1.3rem; margin-bottom: 1rem; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.patient-hero__avatar { display: grid; place-items: center; width: 3.4rem; height: 3.4rem; border-radius: 14px; background: linear-gradient(135deg, var(--teal-600), var(--cyan-600, #0891b2)); color: #fff; font-size: 1.15rem; font-weight: 800; letter-spacing: .02em; flex-shrink: 0; }
+.patient-hero__identity { flex: 1; min-width: 0; }
+.patient-hero__identity h1 { margin: 0; font-size: 1.35rem; font-weight: 800; letter-spacing: -.02em; color: var(--navy-950); }
+.patient-hero__meta { margin: .2rem 0 0; font-size: .82rem; color: var(--slate-600); }
+.patient-hero__chips { display: flex; flex-wrap: wrap; gap: .45rem; margin-top: .55rem; }
+.patient-hero__chip { display: inline-flex; align-items: center; gap: .3rem; padding: .22rem .6rem; border-radius: 999px; border: 1px solid var(--slate-200); background: var(--blue-50, #eff6ff); font-size: .72rem; font-weight: 700; color: var(--slate-700); }
+.patient-hero__chip svg { width: .75rem; height: .75rem; }
+.patient-hero__chip--blood { background: #F0FDFA; border-color: #99F6E4; color: var(--teal-700, #0f766e); }
+.patient-hero__chip--warn { background: #FFFBEB; border-color: #FDE68A; color: #B45309; }
+.patient-hero__chip--danger { background: #FEF2F2; border-color: #FECACA; color: #DC2626; }
+.patient-hero__chip--ok { background: #ECFDF5; border-color: #A7F3D0; color: #059669; }
+.patient-hero__chip--muted { background: var(--slate-100, #f1f5f9); color: var(--slate-600); }
+.patient-hero__actions { display: flex; flex-wrap: wrap; gap: .5rem; flex-shrink: 0; }
+
+.patient-record-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: .75rem; margin-bottom: 1.25rem; }
+.patient-record-stat { padding: .8rem 1rem; background: var(--white); border: 1px solid var(--slate-200); border-radius: var(--radius-md); box-shadow: var(--shadow-sm); }
+.patient-record-stat strong { display: block; font-size: 1.05rem; font-weight: 800; color: var(--navy-950); font-variant-numeric: tabular-nums; }
+.patient-record-stat span { font-size: .72rem; font-weight: 600; color: var(--slate-600); }
+
+.patient-record-sidebar__edit { margin-top: .9rem; padding-top: .9rem; border-top: 1px solid var(--slate-200); }
+.patient-edit-panel { margin-top: .9rem; padding: 1rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--blue-50, #f8fafc); }
+.patient-edit-panel .staff-editor-section { margin-bottom: 1rem; }
+.patient-allergy-form { margin-top: .75rem; padding: .85rem; border: 1px solid var(--slate-200); border-radius: var(--radius-md); background: var(--blue-50, #f8fafc); }
+.patient-allergy-form .staff-form-grid { margin-bottom: .6rem; }
+
+@media (max-width: 900px) {
+  .patient-hero { flex-wrap: wrap; }
+  .patient-hero__actions { width: 100%; }
+  .patient-record-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .patient-record-stats { grid-template-columns: 1fr; }
+}

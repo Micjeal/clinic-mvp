@@ -1,38 +1,73 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { StaffPageHeader } from "@/features/staff/components/staff-content";
+import { AlertTriangle, Droplet, FileText, Printer } from "lucide-react";
 import { StaffAccessDenied } from "@/features/staff/components/access-denied";
 import { getPatientRecord } from "@/server/services/patient-records.service";
+import { getStaffPortalContext } from "@/server/services/staff-portal.service";
 import { AuthorizationError, NotFoundError } from "@/server/errors";
 import { clinicalNoteText } from "@/lib/clinical-note-text";
+import { patientAge, patientMeta } from "@/lib/patient-meta";
+import { PatientEditForm } from "@/features/patients/components/patient-edit-form";
+import { PatientAllergyForm } from "@/features/patients/components/patient-allergy-form";
 
 export const metadata = { title: "Patient record" };
+
+const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 
 export default async function PatientRecordPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   let record;
+  let context;
   try {
-    record = await getPatientRecord(id);
+    [record, context] = await Promise.all([getPatientRecord(id), getStaffPortalContext()]);
   } catch (error) {
     if (error instanceof AuthorizationError) return <StaffAccessDenied />;
     if (error instanceof NotFoundError) notFound();
     throw error;
   }
   const { patient, timeline } = record;
+  const canEdit = (context.permissions ?? []).includes("patient.update");
+
+  const visits = [...timeline.appointments.map((a) => a.scheduled_start), ...timeline.encounters.map((e) => e.started_at)].filter((v): v is string => Boolean(v)).map((v) => new Date(v).getTime());
+  const totalVisits = timeline.appointments.length + timeline.encounters.length;
+  const lastVisit = visits.length ? new Date(Math.max(...visits)) : null;
+  const balanceDue = timeline.invoices.filter((i) => ["issued", "partially_paid"].includes(i.status)).reduce((sum, i) => sum + Number(i.balance ?? 0), 0);
+  const activeAdmission = timeline.admissions.find((a) => ["admitted", "on_leave"].includes(a.status));
+  const age = patientAge(patient.date_of_birth);
+  const meta = patientMeta(patient);
+  const initials = `${patient.first_name?.[0] ?? ""}${patient.last_name?.[0] ?? ""}`.toUpperCase() || "?";
+  const allergyCount = timeline.allergies.length;
+  const hasSevereAllergy = timeline.allergies.some((a) => a.severity === "severe");
 
   return (
     <div className="staff-page patient-record-page">
-      <StaffPageHeader
-        eyebrow="Medical record"
-        title={`${patient.first_name} ${patient.last_name}`}
-        description={`${patient.patient_number}${patient.date_of_birth ? ` | born ${new Date(patient.date_of_birth).toLocaleDateString()}` : ""}${patient.sex ? ` | ${patient.sex}` : ""}`}
-        context={<span className="staff-stage-label">{patient.is_active ? "Active" : "Inactive"}</span>}
-        actions={<div className="patient-record-actions"><Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/referral`}>Referral letter</Link><Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/discharge`}>Discharge summary</Link></div>}
-      />
-      <div className="patient-record-overview" aria-label="Patient record overview">
-        <div className="patient-record-overview__blood"><span>Blood group</span><strong>{patient.blood_group ?? "Not recorded"}</strong></div>
-        <div className={patient.allergies_summary ? "patient-record-overview__allergy has-allergies" : "patient-record-overview__allergy"}><span>Allergies</span><strong>{patient.allergies_summary ?? "None recorded"}</strong></div>
-      </div>
+      <header className="patient-hero">
+        <span className="patient-hero__avatar" aria-hidden="true">{initials}</span>
+        <div className="patient-hero__identity">
+          <p className="eyebrow">Medical record{patient.patient_number ? ` · ${patient.patient_number}` : ""}</p>
+          <h1>{patient.first_name} {patient.last_name}{patient.middle_name ? ` ${patient.middle_name}` : ""}</h1>
+          <p className="patient-hero__meta">
+            {[age != null ? `${age} years` : null, patient.sex, patient.phone].filter(Boolean).join(" · ") || "No contact details recorded"}
+          </p>
+          <div className="patient-hero__chips">
+            <span className={`patient-hero__chip${patient.blood_group ? " patient-hero__chip--blood" : ""}`}><Droplet aria-hidden="true" size={12} />{patient.blood_group ?? "Blood group?"}</span>
+            <span className={`patient-hero__chip${allergyCount ? (hasSevereAllergy ? " patient-hero__chip--danger" : " patient-hero__chip--warn") : ""}`}><AlertTriangle aria-hidden="true" size={12} />{allergyCount ? `${allergyCount} allerg${allergyCount === 1 ? "y" : "ies"}${hasSevereAllergy ? " (severe)" : ""}` : "No known allergies"}</span>
+            <span className={`patient-hero__chip patient-hero__chip--${patient.is_active ? "ok" : "muted"}`}>{patient.is_active ? "Active patient" : "Inactive"}</span>
+          </div>
+        </div>
+        <div className="patient-hero__actions">
+          <Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/referral`}><Printer aria-hidden="true" size={14} />Referral letter</Link>
+          <Link className="btn btn--secondary btn--compact" href={`/staff/patients/${patient.id}/print/discharge`}><Printer aria-hidden="true" size={14} />Discharge summary</Link>
+        </div>
+      </header>
+
+      <section className="patient-record-stats" aria-label="Record summary">
+        <div className="patient-record-stat"><strong>{totalVisits}</strong><span>Total visits</span></div>
+        <div className="patient-record-stat"><strong>{lastVisit ? lastVisit.toLocaleDateString("en-UG", { dateStyle: "medium" }) : "—"}</strong><span>Last visit</span></div>
+        <div className="patient-record-stat"><strong>{balanceDue > 0 ? `${balanceDue.toLocaleString("en-UG")} UGX` : "Settled"}</strong><span>Outstanding balance</span></div>
+        <div className="patient-record-stat"><strong>{activeAdmission ? "Admitted" : "Outpatient"}</strong><span>Current status</span></div>
+      </section>
+
       <div className="patient-record-layout">
         <main className="patient-record-main">
       <section className="staff-panel">
@@ -117,7 +152,6 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
       </section>
       {(() => { const visits = [...timeline.appointments.map((a) => a.scheduled_start ? new Date(a.scheduled_start).getTime() : 0), ...timeline.encounters.map((e) => e.started_at ? new Date(e.started_at).getTime() : 0)].filter(Boolean); const lastVisit = visits.length ? new Date(Math.max(...visits)) : null; const totalVisits = timeline.appointments.length + timeline.encounters.length; return <section className="patient-record-group">
         <header className="patient-record-group__heading"><span>04</span><div><h2>Visit history</h2><p>Appointments and encounters</p></div></header>
-        <div className="patient-record-visit-summary"><div><strong>{totalVisits}</strong><span>Total visits</span></div><div><strong>{lastVisit ? lastVisit.toLocaleDateString("en-UG", { dateStyle: "medium" }) : "—"}</strong><span>Most recent visit</span></div></div>
       <section className="staff-panel">
         <div className="staff-panel__header"><h2>Appointments & encounters</h2><span className="staff-table-sub">{timeline.appointments.length + timeline.encounters.length} records</span></div>
         <div className="staff-table-wrap"><table className="staff-table">
@@ -153,6 +187,18 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
               <div className="staff-detail-list__wide"><dt>Emergency contact</dt><dd>{patient.emergency_contact_name ?? "-"}{patient.emergency_contact_relationship ? ` (${patient.emergency_contact_relationship})` : ""}{patient.emergency_contact_phone ? ` | ${patient.emergency_contact_phone}` : ""}</dd></div>
               <div className="staff-detail-list__wide"><dt>Secondary contact</dt><dd>{patient.secondary_contact_name ?? "-"}{patient.secondary_contact_relationship ? ` (${patient.secondary_contact_relationship})` : ""}{patient.secondary_contact_phone ? ` | ${patient.secondary_contact_phone}` : ""}</dd></div>
             </dl>
+            <div className="patient-record-sidebar__edit"><PatientEditForm canEdit={canEdit} patient={patient} /></div>
+          </section>
+          <section className="staff-panel">
+            <div className="staff-panel__header"><h2>Allergies</h2><PatientAllergyForm patientId={patient.id} /></div>
+            {timeline.allergies.length === 0 && !patient.allergies_summary ? <p className="staff-table-empty">No allergies recorded.</p> : (
+              <ul className="staff-simple-list">
+                {timeline.allergies.map((a) => (
+                  <li key={a.id}><span><strong>{a.allergen}</strong> - {a.severity}{a.reaction ? ` · ${a.reaction}` : ""}</span><span>{new Date(a.created_at).toLocaleDateString()}</span></li>
+                ))}
+                {patient.allergies_summary ? <li><span>{patient.allergies_summary}</span><span>Note</span></li> : null}
+              </ul>
+            )}
           </section>
           <section className="staff-panel">
             <div className="staff-panel__header"><h2>Billing</h2><Link className="staff-table-link" href="/staff/billing">View billing</Link></div>
