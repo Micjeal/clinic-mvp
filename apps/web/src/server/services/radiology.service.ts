@@ -37,11 +37,25 @@ export async function createImagingOrder(input: { encounterId: string; imagingTe
   return repo.createImagingOrder({ organizationId: orgId, facilityId: encounter.facility_id, encounterId: input.encounterId, patientId: encounter.patient_id, imagingTestId: input.imagingTestId, orderedBy: userId, priority: input.priority, clinicalIndication: input.clinicalIndication, scheduledAt: input.scheduledAt });
 }
 
+const IMAGING_TRANSITIONS: Record<string, string[]> = {
+  ordered: ["scheduled", "in_progress", "cancelled"],
+  scheduled: ["in_progress", "cancelled"],
+  in_progress: ["cancelled"],
+};
+
 export async function setImagingStatus(orderId: string, status: string) {
   const { orgId } = await orgContext(Permissions.RADIOLOGY_ORDER);
   const order = await repo.findImagingOrder(orderId, orgId) as { status?: string } | null;
   if (!order) throw new NotFoundError("Imaging order not found");
-  await repo.updateImagingOrder(orderId, orgId, { status, completed_at: status === "completed" ? new Date().toISOString() : null });
+  if (status === "completed") {
+    throw new ValidationError("Approve the final imaging report to complete this order.");
+  }
+  const current = order.status ?? "ordered";
+  if (current === status) return;
+  if (!(IMAGING_TRANSITIONS[current] ?? []).includes(status)) {
+    throw new ValidationError("That imaging status change is not available.");
+  }
+  await repo.updateImagingOrder(orderId, orgId, { status, completed_at: null });
 }
 
 export async function saveImagingReport(input: { orderId: string; findings: string | null; impression: string | null; recommendations: string | null }) {
@@ -49,7 +63,11 @@ export async function saveImagingReport(input: { orderId: string; findings: stri
   const order = await repo.findImagingOrder(input.orderId, orgId) as { patient_id: string; status?: string } | null;
   if (!order) throw new NotFoundError("Imaging order not found");
   await repo.upsertImagingReport({ organizationId: orgId, imagingOrderId: input.orderId, patientId: order.patient_id, findings: input.findings, impression: input.impression, recommendations: input.recommendations, reportedBy: userId });
-  if (order.status === "ordered" || order.status === "scheduled") await repo.updateImagingOrder(input.orderId, orgId, { status: "completed", completed_at: new Date().toISOString() });
+  // Writing a report starts the reporting stage. The order is only completed
+  // when that report is approved and final.
+  if (["ordered", "scheduled", "in_progress"].includes(order.status ?? "ordered")) {
+    await repo.updateImagingOrder(input.orderId, orgId, { status: "in_progress", completed_at: null });
+  }
 }
 
 export async function approveImagingReport(orderId: string) {
@@ -59,6 +77,9 @@ export async function approveImagingReport(orderId: string) {
   const reportId = Array.isArray(report) ? report[0]?.id : report?.id;
   if (!order || !reportId) throw new NotFoundError("Report not found");
   await repo.finalizeImagingReport(reportId, orgId, userId);
+  // The order is complete only once its report is final and approved. This is
+  // what allows the clinician to close the visit after reviewing the report.
+  await repo.updateImagingOrder(orderId, orgId, { status: "completed", completed_at: new Date().toISOString() });
   try {
     const test = order.imaging_tests as { name?: string; price?: number; currency_code?: string } | null;
     if (test && Number(test.price ?? 0) > 0) {

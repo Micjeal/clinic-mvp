@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeServerMessage } from "@/server/errors";
 import { logServerError } from "@/server/logging";
-import { approveLabResultAction as approveResult, collectLabSample, createLabOrder, createLabTest, saveLabResult, setLabItemProcessing, setLabResultVisibility } from "@/server/services/lab.service";
+import { approveAndReleaseLabResult, approveLabResultAction as approveResult, collectLabSample, createLabOrder, createLabTest, saveLabResult, setLabItemProcessing, setLabResultVisibility } from "@/server/services/lab.service";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 
@@ -34,7 +34,7 @@ export async function createLabOrderAction(_prev: unknown, formData: FormData) {
 
 export async function collectSampleAction(itemId: string, orderId: string) {
   try {
-    await collectLabSample(itemId);
+    await collectLabSample(itemId, orderId);
     revalidatePath(`/staff/lab/orders/${orderId}`);
     revalidatePath("/staff/lab");
     return { success: true };
@@ -46,8 +46,9 @@ export async function collectSampleAction(itemId: string, orderId: string) {
 
 export async function processItemAction(itemId: string, orderId: string) {
   try {
-    await setLabItemProcessing(itemId);
+    await setLabItemProcessing(itemId, orderId);
     revalidatePath(`/staff/lab/orders/${orderId}`);
+    revalidatePath("/staff/lab");
     return { success: true };
   } catch (error) {
     logServerError("lab", "process-failed", error);
@@ -68,6 +69,9 @@ const resultSchema = z.object({
 
 export async function saveLabResultAction(_prev: unknown, formData: FormData) {
   try {
+    if (!String(formData.get("result_value") || "").trim() && !String(formData.get("result_text") || "").trim()) {
+      return { error: "Enter a result value or a comment. Blank results are not accepted." };
+    }
     const input = resultSchema.parse(Object.fromEntries(formData));
     await saveLabResult({
       itemId: input.item_id, orderId: input.order_id, patientId: input.patient_id,
@@ -93,6 +97,18 @@ export async function approveLabResultServerAction(resultId: string, orderId: st
   } catch (error) {
     logServerError("lab", "result-approve-failed", error);
     return { error: safeServerMessage(error, "We couldn't approve the result.") };
+  }
+}
+
+export async function approveAndReleaseLabResultServerAction(resultId: string, orderId: string) {
+  try {
+    await approveAndReleaseLabResult(resultId, orderId);
+    revalidatePath(`/staff/lab/orders/${orderId}`);
+    revalidatePath("/staff/lab");
+    return { success: "Result approved and released to the patient." };
+  } catch (error) {
+    logServerError("lab", "result-approve-release-failed", error);
+    return { error: safeServerMessage(error, "We couldn't approve and release the result.") };
   }
 }
 

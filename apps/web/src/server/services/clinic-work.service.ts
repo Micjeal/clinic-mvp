@@ -10,6 +10,7 @@ import { listImagingOrders } from "@/server/repositories/radiology.repository";
 import { listPrescriptions } from "@/server/repositories/pharmacy.repository";
 import { listInvoices } from "@/server/repositories/billing.repository";
 import { listClaims } from "@/server/repositories/insurance.repository";
+import { ITEM_STAGE_ACTION, itemStage, labPriorityTone } from "@/lib/lab-workflow";
 
 export type ClinicWorkItem = { id: string; title: string; patient: string; detail: string; href: string; action: string; tone: "critical" | "warning" | "info"; time?: string };
 export type ClinicWorkSummary = { href: string; count: number; tone: ClinicWorkItem["tone"] }[];
@@ -41,7 +42,24 @@ export async function getClinicWorkItems(): Promise<ClinicWorkItem[]> {
     const priority = String(row.priority ?? "routine");
     return { id: String(row.id), title: priority === "emergency" || priority === "urgent" ? `${priority === "emergency" ? "Emergency" : "Urgent"} patient waiting` : "Patient needs next care step", patient: [patient?.first_name, patient?.last_name].filter(Boolean).join(" ") || "Patient", detail: `${String(row.status).replaceAll("_", " ")} · ${encounter?.chief_complaint || "No visit note"}`, href: "/staff/queue", action: "Open patient queue", tone: priority === "emergency" ? "critical" : priority === "urgent" ? "warning" : "info", time: String(row.checked_in_at ?? "") };
   })));
-  if (allowed.has("/staff/lab")) tasks.push(listLabOrders(orgId).then((rows) => rows.flatMap((order: any) => (order.lab_order_items ?? []).filter((item: any) => !["completed", "cancelled"].includes(item.status)).map((item: any) => ({ id: `${order.id}-${item.id}`, title: item.status === "ordered" ? "Collect lab sample" : item.status === "sample_collected" ? "Process lab sample" : "Complete lab result", patient: `${order.patients?.first_name ?? ""} ${order.patients?.last_name ?? ""}`.trim() || "Patient", detail: `${item.lab_tests?.name ?? "Lab test"} · ${String(item.status).replaceAll("_", " ")}`, href: `/staff/lab/orders/${order.id}`, action: "Open lab order", tone: order.priority === "emergency" ? "critical" : order.priority === "urgent" ? "warning" : "info", time: order.ordered_at })))));
+  if (allowed.has("/staff/lab")) tasks.push(listLabOrders(orgId).then((rows) => rows.flatMap((order: any) => {
+    const items = Array.isArray(order.lab_order_items) ? order.lab_order_items : order.lab_order_items ? [order.lab_order_items] : [];
+    return items.flatMap((item: any) => {
+      const stage = itemStage(item);
+      if (stage === "done" || stage === "cancelled") return [];
+      const title = stage === "collect" ? "Collect lab sample" : stage === "process" ? "Process lab sample" : stage === "result" ? "Enter lab result" : stage === "approve" ? "Approve lab result" : "Release lab result";
+      return [{
+        id: `${order.id}-${item.id}`,
+        title,
+        patient: `${order.patients?.first_name ?? ""} ${order.patients?.last_name ?? ""}`.trim() || "Patient",
+        detail: `${item.lab_tests?.name ?? "Lab test"} · ${ITEM_STAGE_ACTION[stage]}`,
+        href: `/staff/lab/orders/${order.id}`,
+        action: "Open lab order",
+        tone: labPriorityTone(order.priority),
+        time: order.ordered_at,
+      }];
+    });
+  })));
   if (allowed.has("/staff/radiology")) tasks.push(listImagingOrders(orgId).then((rows) => rows.filter((order: any) => ["ordered", "scheduled", "in_progress", "completed"].includes(order.status) && !(Array.isArray(order.imaging_reports) ? order.imaging_reports[0]?.status === "final" && order.imaging_reports[0]?.approved_at : order.imaging_reports?.status === "final" && order.imaging_reports?.approved_at)).map((order: any) => ({ id: order.id, title: order.status === "completed" ? "Finalize imaging report" : "Complete imaging request", patient: `${order.patients?.first_name ?? ""} ${order.patients?.last_name ?? ""}`.trim() || "Patient", detail: `${order.imaging_tests?.name ?? "Imaging"} · ${String(order.status).replaceAll("_", " ")}`, href: `/staff/radiology/orders/${order.id}`, action: "Open imaging order", tone: order.priority === "emergency" ? "critical" : order.priority === "urgent" ? "warning" : "info", time: order.created_at }))));
   if (allowed.has("/staff/pharmacy")) tasks.push(listPrescriptions(orgId).then((rows) => rows.filter((rx: any) => ["active", "partially_dispensed"].includes(rx.status)).map((rx: any) => ({ id: rx.id, title: "Prescription awaiting dispensing", patient: `${rx.patients?.first_name ?? ""} ${rx.patients?.last_name ?? ""}`.trim() || "Patient", detail: `${rx.prescription_items?.filter((item: any) => ["active", "partially_dispensed"].includes(item.status)).length ?? 0} item(s) to dispense`, href: `/staff/pharmacy/${rx.id}`, action: "Open prescription", tone: "info", time: rx.prescribed_at }))));
   if (allowed.has("/staff/billing")) tasks.push(listInvoices(orgId).then((rows) => rows.filter((invoice: any) => ["issued", "partially_paid"].includes(invoice.status) && Number(invoice.balance ?? 0) > 0).map((invoice: any) => ({ id: invoice.id, title: "Invoice payment outstanding", patient: `${invoice.patients?.first_name ?? ""} ${invoice.patients?.last_name ?? ""}`.trim() || invoice.invoice_number || "Invoice", detail: `${invoice.currency_code ?? "UGX"} ${Number(invoice.balance).toLocaleString()} remaining`, href: `/staff/billing?invoice=${invoice.id}`, action: "Open billing", tone: "warning", time: invoice.issued_at }))));

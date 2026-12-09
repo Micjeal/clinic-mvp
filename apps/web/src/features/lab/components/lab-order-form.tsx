@@ -81,23 +81,34 @@ export function LabOrderForm({ encounters, tests, initialEncounterId = "" }: { e
           <div className="lab-order-search lab-order-search--grow"><input onChange={(event) => setQuery(event.target.value)} placeholder="Search tests by name or code…" value={query} /></div>
           <RequestTestButton />
         </div>
-        <p className="lab-order-tests-count">{filteredTests.length} test{filteredTests.length === 1 ? "" : "s"} available</p>
-        <div className="staff-table-wrap lab-order-tests-table"><table className="staff-table">
-          <thead><tr><th /><th>Code</th><th>Test</th><th>Specimen</th><th className="staff-col-amount">Price</th></tr></thead>
-          <tbody>
-            {filteredTests.map((test) => {
-              const isSelected = selected.includes(test.id);
-              return (
-                <tr className={isSelected ? "is-selected" : ""} key={test.id}>
-                  <td><input checked={isSelected} onChange={(event) => setSelected((prev) => event.target.checked ? [...prev, test.id] : prev.filter((id) => id !== test.id))} type="checkbox" /></td>
-                  <td><span className="lab-order-code">{test.code}</span></td><td>{test.name}</td><td>{test.specimen_type ?? "—"}</td>
-                  <td className="staff-col-amount">{Number(test.price).toLocaleString()} {test.currency_code}</td>
-                </tr>
-              );
-            })}
-            {filteredTests.length === 0 ? <tr><td colSpan={5} className="staff-table-empty">No tests match — try another search or request a new test.</td></tr> : null}
-          </tbody>
-        </table></div>
+        <div className="lab-order-tests-count-row">
+          <p className="lab-order-tests-count">{filteredTests.length} test{filteredTests.length === 1 ? "" : "s"} available</p>
+          {selected.length > 0 ? <button className="lab-order-clear" onClick={() => setSelected([])} type="button">Clear selection</button> : null}
+        </div>
+        <div className="lab-order-test-grid" role="group" aria-label="Available tests">
+          {filteredTests.map((test) => {
+            const isSelected = selected.includes(test.id);
+            return (
+              <label className={`lab-order-test-card${isSelected ? " is-selected" : ""}`} key={test.id}>
+                <input
+                  checked={isSelected}
+                  className="lab-order-test-card__check"
+                  onChange={(event) => setSelected((prev) => event.target.checked ? [...prev, test.id] : prev.filter((id) => id !== test.id))}
+                  type="checkbox"
+                />
+                <span className="lab-order-test-card__body">
+                  <span className="lab-order-test-card__top">
+                    <span className="lab-order-code">{test.code}</span>
+                    <span className="lab-order-test-card__price">{Number(test.price).toLocaleString()} {test.currency_code}</span>
+                  </span>
+                  <strong>{test.name}</strong>
+                  <small>{test.specimen_type ?? "Specimen not specified"}</small>
+                </span>
+              </label>
+            );
+          })}
+          {filteredTests.length === 0 ? <p className="lab-order-test-grid__empty">No tests match — try another search or request a new test.</p> : null}
+        </div>
       </section>
       {error ? <p className="staff-form-message staff-form-message--error" role="alert">{error}</p> : null}
       <div className="staff-form-actions lab-order-actions"><span className="lab-order-actions__hint">{selected.length === 0 ? "Select at least one test to continue" : `${selected.length} test${selected.length === 1 ? "" : "s"} ready to order`}</span><button className="btn" disabled={pending || selected.length === 0} type="submit">{pending ? "Creating…" : "Create lab order"}</button></div>
