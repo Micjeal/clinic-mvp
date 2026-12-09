@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, Droplet, FileText, Printer } from "lucide-react";
+import { Activity, AlertTriangle, Droplet, FileText, Gauge, HeartPulse, Printer, Ruler, Scale, Thermometer, Wind } from "lucide-react";
 import { StaffAccessDenied } from "@/features/staff/components/access-denied";
 import { getPatientRecord } from "@/server/services/patient-records.service";
 import { getStaffPortalContext } from "@/server/services/staff-portal.service";
@@ -220,32 +220,47 @@ function Sparkline({ values, color }: { values: number[]; color: string }) {
   const min = Math.min(...values), max = Math.max(...values);
   const range = max - min || 1;
   const points = values.slice(-30).map((v, i, arr) => `${pad + (i / (arr.length - 1)) * (w - pad * 2)},${h - pad - ((v - min) / range) * (h - pad * 2)}`).join(" ");
-  return <svg height={h} width={w}><polyline fill="none" points={points} stroke={color} strokeWidth="1.5" /></svg>;
+  return <svg height={h} preserveAspectRatio="none" width={w} viewBox={`0 0 ${w} ${h}`}><polyline fill="none" points={points} stroke={color} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" /></svg>;
 }
 
 function VitalsTrends({ vitals }: { vitals: { recorded_at: string; temperature_c: number | null; pulse_bpm: number | null; respiratory_rate: number | null; systolic_bp: number | null; diastolic_bp: number | null; oxygen_saturation: number | null; weight_kg: number | null; blood_glucose_mmol: number | null; muac_cm: number | null; pain_score: number | null }[] }) {
-  const latest = vitals[0];
-  const series = (key: keyof typeof latest) => vitals.map((v) => v[key] as number | null).filter((v): v is number => v != null).reverse();
+  const series = (key: keyof (typeof vitals)[number]) => vitals.map((v) => v[key] as number | null).filter((v): v is number => v != null).reverse();
+  const latestOf = (key: keyof (typeof vitals)[number]) => {
+    for (const v of vitals) { const val = v[key] as number | null; if (val != null) return val; }
+    return null;
+  };
+  const latestBp = vitals.find((v) => v.systolic_bp != null);
   const rows = [
-    { label: "Pulse", unit: "bpm", latest: latest.pulse_bpm, values: series("pulse_bpm"), color: "#b56a15" },
-    { label: "Blood pressure", unit: "mmHg", latest: latest.systolic_bp != null ? `${latest.systolic_bp}/${latest.diastolic_bp ?? "-"}` : null, values: series("systolic_bp"), color: "#2e7dc4" },
-    { label: "Temperature", unit: "C", latest: latest.temperature_c, values: series("temperature_c"), color: "#b54136" },
-    { label: "Oxygen saturation", unit: "%", latest: latest.oxygen_saturation, values: series("oxygen_saturation"), color: "#087f7a" },
-    { label: "Weight", unit: "kg", latest: latest.weight_kg, values: series("weight_kg"), color: "#596e9b" },
-    { label: "Blood glucose", unit: "mmol/L", latest: latest.blood_glucose_mmol, values: series("blood_glucose_mmol"), color: "#7c3aed" },
-    { label: "MUAC", unit: "cm", latest: latest.muac_cm, values: series("muac_cm"), color: "#0e7490" },
-    { label: "Pain score", unit: "/10", latest: latest.pain_score, values: series("pain_score"), color: "#dc2626" },
+    { label: "Pulse", unit: "bpm", icon: HeartPulse, latest: latestOf("pulse_bpm"), values: series("pulse_bpm"), color: "#b56a15" },
+    { label: "Blood pressure", unit: "mmHg", icon: Activity, latest: latestBp ? `${latestBp.systolic_bp}/${latestBp.diastolic_bp ?? "-"}` : null, values: series("systolic_bp"), color: "#2e7dc4" },
+    { label: "Temperature", unit: "°C", icon: Thermometer, latest: latestOf("temperature_c"), values: series("temperature_c"), color: "#b54136" },
+    { label: "Respiratory rate", unit: "/min", icon: Wind, latest: latestOf("respiratory_rate"), values: series("respiratory_rate"), color: "#7c3aed" },
+    { label: "Oxygen saturation", unit: "%", icon: Droplet, latest: latestOf("oxygen_saturation"), values: series("oxygen_saturation"), color: "#087f7a" },
+    { label: "Weight", unit: "kg", icon: Scale, latest: latestOf("weight_kg"), values: series("weight_kg"), color: "#596e9b" },
+    { label: "Blood glucose", unit: "mmol/L", icon: Gauge, latest: latestOf("blood_glucose_mmol"), values: series("blood_glucose_mmol"), color: "#0e7490" },
+    { label: "MUAC", unit: "cm", icon: Ruler, latest: latestOf("muac_cm"), values: series("muac_cm"), color: "#b91c1c" },
+    { label: "Pain score", unit: "/10", icon: AlertTriangle, latest: latestOf("pain_score"), values: series("pain_score"), color: "#dc2626" },
   ];
+  const latestRecorded = vitals.map((v) => v.recorded_at).filter(Boolean).sort().at(-1);
   return (
     <div className="patient-vitals">
       <div className="patient-vitals-grid">
-        {rows.map((row) => <article className="patient-vitals-card" key={row.label}>
-          <span>{row.label}</span>
-          <div><strong>{row.latest ?? "-"}</strong><small>{row.unit}</small></div>
-          {row.values.length > 1 ? <Sparkline color={row.color} values={row.values} /> : <small className="patient-vitals-card__hint">Latest reading</small>}
-        </article>)}
+        {rows.map((row) => {
+          const Icon = row.icon;
+          return <article className="patient-vitals-card" key={row.label}>
+            <header className="patient-vitals-card__head">
+              <span className="patient-vitals-card__icon" style={{ color: row.color, background: `${row.color}14` }}><Icon aria-hidden="true" size={15} /></span>
+              <span>{row.label}</span>
+            </header>
+            <div className="patient-vitals-card__value">
+              <strong>{row.latest ?? "—"}</strong>
+              <small>{row.unit}</small>
+            </div>
+            {row.values.length > 1 ? <Sparkline color={row.color} values={row.values} /> : <small className="patient-vitals-card__hint">{row.values.length === 1 ? "Single reading" : "No readings"}</small>}
+          </article>;
+        })}
       </div>
-      <p className="patient-vitals__date">Recorded {new Date(latest.recorded_at).toLocaleString("en-UG", { dateStyle: "medium", timeStyle: "short" })}</p>
+      {latestRecorded ? <p className="patient-vitals__date">Latest recorded {new Date(latestRecorded).toLocaleString("en-UG", { dateStyle: "medium", timeStyle: "short" })}</p> : null}
     </div>
   );
 }
