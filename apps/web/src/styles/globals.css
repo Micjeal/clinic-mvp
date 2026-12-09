@@ -6593,3 +6593,12 @@ img { max-width: 100%; }
   .lab-catalog__stats { grid-template-columns: 1fr 1fr; }
   .lab-catalog__toolbar { flex-direction: column; align-items: stretch; }
 }
+
+/* Lab catalog — add-test panel */
+.lab-add-panel { border-left: 3px solid var(--teal-500, #14b8a6); }
+.lab-add-panel__sub { margin: .2rem 0 0; font-size: .78rem; color: var(--slate-600); }
+.lab-add-panel__toggle { margin-bottom: .25rem; }
+.lab-test-add-form { grid-template-columns: repeat(3, minmax(0,1fr)); gap: .85rem; margin-top: .9rem; padding: 1rem; border: 1px solid #99F6E4; border-radius: 12px; background: #F0FDFA; }
+.lab-test-add-form .staff-form-actions { grid-column: 1 / -1; margin-top: .25rem; }
+@media (max-width: 900px) { .lab-test-add-form { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+@media (max-width: 620px) { .lab-test-add-form { grid-template-columns: 1fr; } }

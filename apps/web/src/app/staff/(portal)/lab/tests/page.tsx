@@ -31,7 +31,17 @@ export default async function LabTestsPage() {
         </div>
         <div className="staff-page-heading__actions"><Link className="btn btn--secondary" href="/staff/lab">← Back to laboratory</Link></div>
       </div>
-      {canManage ? <section className="staff-panel"><div className="staff-panel__header"><h2>Add a test</h2><LabTestForm canManage={canManage} departments={departments as never} /></div></section> : null}
+      {canManage ? (
+        <section className="staff-panel lab-add-panel">
+          <div className="staff-panel__header">
+            <div>
+              <h2>Add a test</h2>
+              <p className="lab-add-panel__sub">Create a catalog entry — it becomes orderable once saved.</p>
+            </div>
+          </div>
+          <LabTestForm canManage={canManage} departments={departments as never} />
+        </section>
+      ) : null}
       <LabTestCatalog canManage={canManage} departments={departments as never} tests={tests as never} />
     </div>
   );
