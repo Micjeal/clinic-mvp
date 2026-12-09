@@ -40,6 +40,13 @@ export async function insertCharge(input: ChargeInput): Promise<string | null> {
     if (String(error.code) === "23505") return null; // already charged
     throw error;
   }
+  try {
+    const { autoInvoicePendingCharges } = await import("@/server/services/auto-invoicing.service");
+    await autoInvoicePendingCharges(input.organizationId);
+  } catch (invoiceError) {
+    const { logServerError } = await import("@/server/logging");
+    logServerError("billing", "auto-invoice-on-charge-failed", invoiceError, { organizationId: input.organizationId });
+  }
   return data.id;
 }
 
