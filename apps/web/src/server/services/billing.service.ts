@@ -169,13 +169,15 @@ export async function createInvoiceFromCharges(input: { chargeIds: string[]; fac
   const chargeRepo = await import("@/server/repositories/charge.repository");
   const charges = await chargeRepo.findPendingChargesByIds(input.chargeIds, orgId);
   if (!charges.length) throw new ValidationError("No pending charges selected.");
-  const byPatient = new Map<string, typeof charges>();
+  const byPatientFacility = new Map<string, typeof charges>();
   for (const charge of charges) {
-    const key = charge.patient_id as string;
-    byPatient.set(key, [...(byPatient.get(key) ?? []), charge]);
+    const facilityKey = (charge.facility_id as string | null) ?? input.facilityId;
+    const key = `${charge.patient_id as string}:${facilityKey}`;
+    byPatientFacility.set(key, [...(byPatientFacility.get(key) ?? []), charge]);
   }
   const invoiceIds: string[] = [];
-  for (const [patientId, patientCharges] of byPatient) {
+  for (const patientCharges of byPatientFacility.values()) {
+    const patientId = patientCharges[0].patient_id as string;
     const facilityId = (patientCharges[0].facility_id as string | null) ?? input.facilityId;
     const items = patientCharges.map((charge) => ({
       description: charge.description as string,
