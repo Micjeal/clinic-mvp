@@ -1,5 +1,8 @@
-import { AlertCircle, ArrowRight, CheckCircle2, CircleHelp, Clock3, ListTodo } from "lucide-react";
+"use client";
+
+import { AlertCircle, ArrowRight, CheckCircle2, CircleHelp, Clock3, ListTodo, Search } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import type { ClinicWorkItem } from "@/server/services/clinic-work.service";
 import { StaffPageHeader } from "@/features/staff/components/staff-content";
 
@@ -7,15 +10,24 @@ const toneLabel = { critical: "Urgent", warning: "Needs attention", info: "Next 
 const toneIcon = { critical: AlertCircle, warning: Clock3, info: CircleHelp } as const;
 
 export function ClinicWorkDashboard({ items }: { items: ClinicWorkItem[] }) {
-  const urgent = items.filter((item) => item.tone === "critical").length;
-  const attention = items.filter((item) => item.tone === "warning").length;
+  const [query, setQuery] = useState("");
+  const term = query.trim().toLowerCase();
+  const visible = term ? items.filter((item) => `${item.title} ${item.patient} ${item.detail}`.toLowerCase().includes(term)) : items;
+  const urgent = visible.filter((item) => item.tone === "critical").length;
+  const attention = visible.filter((item) => item.tone === "warning").length;
   const groups = [
-    { id: "critical", title: "Urgent", description: "Handle these first", rows: items.filter((item) => item.tone === "critical") },
-    { id: "warning", title: "Needs attention", description: "Review or complete soon", rows: items.filter((item) => item.tone === "warning") },
-    { id: "info", title: "Next steps", description: "Pending work across clinic teams", rows: items.filter((item) => item.tone === "info") },
+    { id: "critical", title: "Urgent", description: "Handle these first", rows: visible.filter((item) => item.tone === "critical") },
+    { id: "warning", title: "Needs attention", description: "Review or complete soon", rows: visible.filter((item) => item.tone === "warning") },
+    { id: "info", title: "Next steps", description: "Pending work across clinic teams", rows: visible.filter((item) => item.tone === "info") },
   ];
   return <main className="staff-page clinic-work-page">
     <StaffPageHeader eyebrow="Clinic operations" title="Clinic work" description="A shared view of pending care and operational tasks, with a clear next step for each one." />
+    <label className="patient-directory__search clinic-work-search">
+      <Search aria-hidden="true" size={17} />
+      <input onChange={(event) => setQuery(event.target.value)} placeholder="Search patient, task or detail…" type="search" value={query} />
+      {term ? <button className="btn btn--compact btn--secondary" onClick={() => setQuery("")} type="button">Clear</button> : null}
+    </label>
+    {term ? <p className="patient-directory__count" role="status">{visible.length} task{visible.length === 1 ? "" : "s"} matching “{query.trim()}”</p> : null}
     <section className="clinic-work-overview" aria-label="Pending work overview">
       <article><span className="clinic-work-overview__icon clinic-work-overview__icon--critical"><AlertCircle aria-hidden="true" /></span><div><small>Urgent</small><strong>{urgent}</strong></div><span>Review first</span></article>
       <article><span className="clinic-work-overview__icon clinic-work-overview__icon--warning"><Clock3 aria-hidden="true" /></span><div><small>Needs attention</small><strong>{attention}</strong></div><span>Action required</span></article>

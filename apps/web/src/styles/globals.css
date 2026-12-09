@@ -6486,3 +6486,4 @@ img { max-width: 100%; }
   .visit-disposition__form { display: grid; grid-template-columns: 1fr; }
   .lab-order-test-grid { grid-template-columns: 1fr; }
 }
+.clinic-work-search, .lab-order-search { margin-bottom: .9rem; max-width: 34rem; }
