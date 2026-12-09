@@ -4,6 +4,7 @@ import { NotFoundError, ValidationError } from "@/server/errors";
 import { requirePermission } from "@/server/permissions/require-permission";
 import * as repo from "@/server/repositories/billing.repository";
 import * as settingsRepo from "@/server/repositories/settings.repository";
+import { logServerError } from "@/server/logging";
 
 /** Invoice numbering, payment terms and default tax come from Settings → Billing. */
 async function billingPrefs(orgId: string) {
@@ -90,6 +91,35 @@ export async function issueBillingInvoice(invoiceId: string) {
   const issuedAt = new Date().toISOString();
   await repo.updateInvoiceStatus(invoiceId, orgId, { status: "issued", issued_at: issuedAt, due_at: dueDateFrom(prefs.dueDays) });
   await autoCreateInsuranceClaim(invoice, orgId, staff.user.id);
+  try {
+    const { createAdminClient } = await import("@/lib/supabase/admin");
+    const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
+    const [{ data: patient }, { data: org }, sendNotification] = await Promise.all([
+      admin.from("patients").select("first_name,last_name,email,phone").eq("id", invoice.patient_id).maybeSingle(),
+      admin.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+      import("@/server/services/notification.service").then((m) => m.sendNotification),
+    ]);
+    if (patient) {
+      const clinicName = org?.name ?? "the clinic";
+      const patientName = [patient.first_name, patient.last_name].filter(Boolean).join(" ") || undefined;
+      const amount = `${Number(invoice.total).toLocaleString()} ${invoice.currency_code}`;
+      const base = {
+        type: "invoice_issued" as const,
+        recipientPatientId: invoice.patient_id,
+        recipientEmail: patient.email ?? null,
+        recipientPhone: patient.phone ?? null,
+        recipientName: patientName,
+        subject: `New invoice from ${clinicName}`,
+        message: `Invoice ${invoice.invoice_number} for ${amount} has been issued. View and pay it in your patient portal under Billing & Results.`,
+        metadata: { invoice_id: invoice.id, invoice_number: invoice.invoice_number, total: invoice.total, currency_code: invoice.currency_code },
+      };
+      for (const channel of ["in_app", "email", "sms"] as const) {
+        try { await sendNotification({ ...base, channel }); } catch { /* notification is best-effort */ }
+      }
+    }
+  } catch (notifyError) {
+    logServerError("billing", "invoice-issue-notify-failed", notifyError, { invoiceId });
+  }
   return invoiceId;
 }
 

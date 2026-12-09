@@ -10,7 +10,7 @@ export default async function PortalBillingPage() {
   const { patient } = await requirePatient();
   const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
   const [invoicesRes, labRes, imagingRes, settingsRes] = await Promise.all([
-    admin.from("invoices").select("id,invoice_number,status,currency_code,total,balance,issued_at,due_at").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(50),
+    admin.from("invoices").select("id,invoice_number,status,currency_code,total,balance,issued_at,due_at").eq("patient_id", patient.id).not("status", "in", "(draft,void,refunded)").order("created_at", { ascending: false }).limit(50),
     admin.from("lab_results").select("id,result_value,unit,reference_range,abnormal_flag,result_text,resulted_at,lab_order_items!inner(lab_orders!inner(patient_id))").eq("lab_order_items.lab_orders.patient_id", patient.id).eq("patient_visible", true).order("resulted_at", { ascending: false }).limit(50),
     admin.from("imaging_reports").select("id,findings,impression,status,patient_visible,reported_at,imaging_orders!inner(patient_id)").eq("imaging_orders.patient_id", patient.id).eq("patient_visible", true).order("reported_at", { ascending: false }).limit(50),
     admin.from("organization_settings").select("mobile_money_provider,mobile_money_number,mobile_money_account_name,payment_instructions,bank_name,bank_account_name,bank_account_number").eq("organization_id", clinicOrganizationId()).maybeSingle(),
