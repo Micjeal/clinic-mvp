@@ -5995,6 +5995,9 @@ img { max-width: 100%; }
   .billing-charges .staff-table, .billing-invoices .staff-table { min-width: 44rem; }
 }
 
+/* Unbilled charges: allow the visit-status note to wrap instead of truncating */
+.staff-table td > span.unbilled-visit-note { white-space: normal; }
+
 /* Invoice creation overlay */
 .invoice-dialog-backdrop { position: fixed; z-index: 1200; inset: 0; display: flex; justify-content: center; align-items: flex-start; overflow-y: auto; padding: clamp(1rem, 4vh, 3rem) 1rem; background: rgba(15, 23, 42, .46); backdrop-filter: blur(4px); }
 .invoice-dialog { width: min(860px, 100%); max-height: calc(100vh - 2rem); display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e8edf4; border-radius: 20px; background: #fff; box-shadow: 0 28px 80px rgba(15, 23, 42, .24); }

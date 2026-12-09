@@ -28,6 +28,16 @@ type PendingCharge = {
 export async function autoInvoicePendingCharges(organizationId?: string) {
   const admin = createAdminClient() as unknown as UntypedClient;
 
+  const { data: cancelledCharges } = await admin
+    .from("encounter_charges")
+    .select("id,encounters!inner(status)")
+    .eq("status", "pending")
+    .eq("encounters.status", "cancelled")
+    .limit(1000);
+  for (const charge of cancelledCharges ?? []) {
+    await admin.from("encounter_charges").update({ status: "void" }).eq("id", charge.id).eq("status", "pending");
+  }
+
   let query = admin
     .from("encounter_charges")
     .select("id,organization_id,patient_id,facility_id,description,quantity,unit_price,total,currency_code,encounters!inner(status)")
