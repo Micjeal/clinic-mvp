@@ -22,7 +22,7 @@ export function InvoiceActions({ invoiceId, status, canVoid }: { invoiceId: stri
   );
 }
 
-export function PaymentForm({ invoiceId, balance, currency }: { invoiceId: string; balance: number; currency: string }) {
+export function PaymentForm({ invoiceId, balance, currency, methods }: { invoiceId: string; balance: number; currency: string; methods?: { value: string; label: string }[] }) {
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
   return (
@@ -40,8 +40,10 @@ export function PaymentForm({ invoiceId, balance, currency }: { invoiceId: strin
         <input name="invoice_id" type="hidden" value={invoiceId} />
         <label>Amount<input defaultValue={balance} min="0.01" name="amount" step="0.01" type="number" required /></label>
         <label>Method<select name="payment_method" required>
-          <option value="cash">Cash</option><option value="card">Card</option><option value="mobile_money">Mobile money</option>
-          <option value="bank_transfer">Bank transfer</option><option value="insurance">Insurance</option><option value="other">Other</option>
+          {(methods ?? [
+            { value: "cash", label: "Cash" }, { value: "card", label: "Card" }, { value: "mobile_money", label: "Mobile money" },
+            { value: "bank_transfer", label: "Bank transfer" }, { value: "insurance", label: "Insurance" }, { value: "other", label: "Other" },
+          ]).map((method) => <option key={method.value} value={method.value}>{method.label}</option>)}
         </select></label>
         <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Recording…" : "Record payment"}</button></div>
       </form>

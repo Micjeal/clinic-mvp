@@ -37,6 +37,14 @@ export const DEFAULT_ORGANIZATION_SETTINGS: Omit<OrganizationSettings, "organiza
   mobile_money_number: null,
   mobile_money_account_name: null,
   payment_instructions: null,
+  invoice_prefix: "INV-",
+  invoice_due_days: 14,
+  default_tax_rate_percent: 0,
+  receipt_footer: null,
+  bank_name: null,
+  bank_account_name: null,
+  bank_account_number: null,
+  disabled_payment_methods: [],
 };
 
 export async function findOrganizationSettings(organizationId: string) {

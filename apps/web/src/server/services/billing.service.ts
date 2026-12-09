@@ -3,6 +3,25 @@ import { Permissions } from "@clinic/permissions";
 import { NotFoundError, ValidationError } from "@/server/errors";
 import { requirePermission } from "@/server/permissions/require-permission";
 import * as repo from "@/server/repositories/billing.repository";
+import * as settingsRepo from "@/server/repositories/settings.repository";
+
+/** Invoice numbering, payment terms and default tax come from Settings → Billing. */
+async function billingPrefs(orgId: string) {
+  const row = await settingsRepo.findOrganizationSettingsAdmin(orgId).catch(() => null);
+  const settings = { ...settingsRepo.DEFAULT_ORGANIZATION_SETTINGS, ...(row ?? {}) };
+  return {
+    prefix: settings.invoice_prefix || "INV-",
+    dueDays: settings.invoice_due_days ?? 14,
+    taxRate: Number(settings.default_tax_rate_percent ?? 0),
+  };
+}
+
+function dueDateFrom(days: number, from = new Date()) {
+  if (!days || days <= 0) return null;
+  const date = new Date(from);
+  date.setDate(date.getDate() + days);
+  return date.toISOString();
+}
 
 export async function getBillingContext(permission: import("@clinic/permissions").Permission = Permissions.BILLING_READ) {
   const staff = await requirePermission(permission);
@@ -27,13 +46,6 @@ export async function getBillingFormData() {
   return { patients, facilities };
 }
 
-async function nextInvoiceNumber(organizationId: string) {
-  const year = new Date().getFullYear();
-  const prefix = `INV-${year}-`;
-  const supabase = (await import("@/lib/supabase/server")).createClient;
-  return prefix; // numbering handled by count query below
-}
-
 export async function createBillingInvoice(input: {
   facilityId: string;
   patientId: string;
@@ -48,10 +60,12 @@ export async function createBillingInvoice(input: {
     return { ...item, lineTotal };
   });
   const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
+  const prefs = await billingPrefs(orgId);
+  const taxTotal = Math.round(subtotal * prefs.taxRate) / 100;
   const { createClient } = await import("@/lib/supabase/server");
   const supabase = await createClient();
   const { count } = await supabase.from("invoices").select("id", { count: "exact", head: true }).eq("organization_id", orgId);
-  const invoiceNumber = `INV-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
+  const invoiceNumber = `${prefs.prefix}${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
   const created = await repo.createInvoice({
     organizationId: orgId,
     facilityId: input.facilityId,
@@ -59,7 +73,8 @@ export async function createBillingInvoice(input: {
     invoiceNumber,
     currencyCode: input.currencyCode || "UGX",
     subtotal,
-    total: subtotal,
+    taxTotal,
+    total: Math.round((subtotal + taxTotal) * 100) / 100,
     items,
   });
   return created.invoiceId;
@@ -71,7 +86,9 @@ export async function issueBillingInvoice(invoiceId: string) {
   const invoice = await repo.findInvoice(invoiceId, orgId);
   if (!invoice) throw new NotFoundError("Invoice not found");
   if (invoice.status !== "draft") throw new ValidationError("Only draft invoices can be issued.");
-  await repo.updateInvoiceStatus(invoiceId, orgId, { status: "issued", issued_at: new Date().toISOString() });
+  const prefs = await billingPrefs(orgId);
+  const issuedAt = new Date().toISOString();
+  await repo.updateInvoiceStatus(invoiceId, orgId, { status: "issued", issued_at: issuedAt, due_at: dueDateFrom(prefs.dueDays) });
   await autoCreateInsuranceClaim(invoice, orgId, staff.user.id);
   return invoiceId;
 }
@@ -167,14 +184,16 @@ export async function createInvoiceFromCharges(input: { chargeIds: string[]; fac
       lineTotal: Number(charge.total),
     }));
     const subtotal = items.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
+    const prefs = await billingPrefs(orgId);
+    const taxTotal = Math.round(subtotal * prefs.taxRate) / 100;
     const { createClient } = await import("@/lib/supabase/server");
     const supabase = await createClient();
     const { count } = await supabase.from("invoices").select("id", { count: "exact", head: true }).eq("organization_id", orgId);
-    const invoiceNumber = `INV-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
+    const invoiceNumber = `${prefs.prefix}${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
     const created = await repo.createInvoice({
       organizationId: orgId, facilityId, patientId, invoiceNumber,
       currencyCode: (patientCharges[0].currency_code as string) ?? "UGX",
-      subtotal, total: subtotal, items,
+      subtotal, taxTotal, total: Math.round((subtotal + taxTotal) * 100) / 100, items,
     });
     const itemIds = created.itemIds;
     const chargeItemMap: Record<string, string> = {};

@@ -127,12 +127,16 @@ export async function updateNotificationSettings(patch: Pick<OrganizationSetting
 }
 
 export async function updatePaymentSettings(patch: Pick<OrganizationSettingsPatch,
-  "mobile_money_provider" | "mobile_money_number" | "mobile_money_account_name" | "payment_instructions" | "auto_invoicing_enabled">) {
+  "mobile_money_provider" | "mobile_money_number" | "mobile_money_account_name" | "payment_instructions" | "auto_invoicing_enabled" |
+  "invoice_prefix" | "invoice_due_days" | "default_tax_rate_percent" | "receipt_footer" |
+  "bank_name" | "bank_account_name" | "bank_account_number" | "disabled_payment_methods">) {
   const staff = await requirePermission(Permissions.SETTINGS_MANAGE);
   const orgId = staff.membership.organization_id;
   const before = await repo.findOrganizationSettings(orgId);
   const after = await repo.upsertOrganizationSettings(orgId, patch, staff.user.id);
-  const keys = ["mobile_money_provider", "mobile_money_number", "mobile_money_account_name", "payment_instructions", "auto_invoicing_enabled"] as const;
+  const keys = ["mobile_money_provider", "mobile_money_number", "mobile_money_account_name", "payment_instructions", "auto_invoicing_enabled",
+    "invoice_prefix", "invoice_due_days", "default_tax_rate_percent", "receipt_footer",
+    "bank_name", "bank_account_name", "bank_account_number", "disabled_payment_methods"] as const;
   const pick = (row: repo.OrganizationSettings | null) => row ? Object.fromEntries(keys.map((key) => [key, row[key]])) : null;
   await audit(staff, "settings.payments.update", "organization_settings", orgId, pick(before), pick(after));
   return after;

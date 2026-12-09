@@ -39,7 +39,7 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
   if (error) throw error;
   if (!charges?.length) return { invoices: 0, notified: 0 };
 
-  const settingsCache = new Map<string, boolean>();
+  const settingsCache = new Map<string, { enabled: boolean; prefix: string; dueDays: number }>();
   const orgNameCache = new Map<string, string>();
   const groups = new Map<string, PendingCharge[]>();
   for (const charge of charges as PendingCharge[]) {
@@ -55,18 +55,20 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
     try {
       if (!settingsCache.has(orgId)) {
         const settings = { ...DEFAULT_ORGANIZATION_SETTINGS, ...(await findOrganizationSettingsAdmin(orgId) ?? {}) };
-        settingsCache.set(orgId, settings.auto_invoicing_enabled);
+        settingsCache.set(orgId, { enabled: settings.auto_invoicing_enabled, prefix: settings.invoice_prefix || "INV-", dueDays: settings.invoice_due_days ?? 14 });
       }
-      if (!settingsCache.get(orgId)) continue;
+      const prefs = settingsCache.get(orgId)!;
+      if (!prefs.enabled) continue;
 
       const { count } = await admin.from("invoices").select("id", { count: "exact", head: true }).eq("organization_id", orgId);
-      const invoiceNumber = `INV-${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
+      const invoiceNumber = `${prefs.prefix}${new Date().getFullYear()}-${String((count ?? 0) + 1).padStart(5, "0")}`;
       const currencyCode = patientCharges[0].currency_code ?? "UGX";
       const subtotal = patientCharges.reduce((sum, charge) => sum + Number(charge.total), 0);
       const facilityId = patientCharges.find((charge) => charge.facility_id)?.facility_id ?? null;
       if (!facilityId) { logServerError("auto-invoicing", "missing-facility", new Error("No facility on charges"), { patientId }); continue; }
 
       const now = new Date().toISOString();
+      const dueAt = prefs.dueDays > 0 ? new Date(Date.now() + prefs.dueDays * 86400000).toISOString() : null;
       const { data: invoice, error: invoiceError } = await admin.from("invoices").insert({
         organization_id: orgId,
         facility_id: facilityId,
@@ -78,6 +80,7 @@ export async function autoInvoicePendingCharges(organizationId?: string) {
         total: subtotal,
         balance: subtotal,
         issued_at: now,
+        due_at: dueAt,
       }).select("id").single();
       if (invoiceError) throw invoiceError;
 

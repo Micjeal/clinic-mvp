@@ -6602,3 +6602,14 @@ img { max-width: 100%; }
 .lab-test-add-form .staff-form-actions { grid-column: 1 / -1; margin-top: .25rem; }
 @media (max-width: 900px) { .lab-test-add-form { grid-template-columns: repeat(2, minmax(0,1fr)); } }
 @media (max-width: 620px) { .lab-test-add-form { grid-template-columns: 1fr; } }
+
+/* Billing settings — payment method toggles */
+.payment-methods { display: flex; flex-wrap: wrap; gap: .6rem; }
+.payment-methods__toggle { display: inline-flex; align-items: center; gap: .55rem; padding: .55rem .95rem; border: 1px solid var(--slate-200); border-radius: 999px; background: var(--white); color: var(--slate-600); font-size: .8rem; font-weight: 700; cursor: pointer; transition: all .15s ease; }
+.payment-methods__toggle:hover { border-color: var(--teal-500, #14b8a6); }
+.payment-methods__toggle.is-on { border-color: #99F6E4; background: #F0FDFA; color: var(--teal-700, #0f766e); }
+.payment-methods__toggle:disabled { opacity: .6; cursor: wait; }
+.payment-methods__switch { position: relative; width: 2rem; height: 1.1rem; border-radius: 999px; background: var(--slate-300, #cbd5e1); transition: background .15s ease; flex-shrink: 0; }
+.payment-methods__switch i { position: absolute; top: .15rem; left: .15rem; width: .8rem; height: .8rem; border-radius: 50%; background: #fff; transition: transform .15s ease; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.payment-methods__toggle.is-on .payment-methods__switch { background: var(--teal-500, #14b8a6); }
+.payment-methods__toggle.is-on .payment-methods__switch i { transform: translateX(.9rem); }
