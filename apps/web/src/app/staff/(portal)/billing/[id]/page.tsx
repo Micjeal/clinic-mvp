@@ -6,6 +6,8 @@ import { Permissions } from "@clinic/permissions";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { AuthorizationError, NotFoundError } from "@/server/errors";
 import { InvoiceActions, PaymentForm } from "@/features/billing/components/invoice-actions";
+import { enabledPaymentMethods } from "@/lib/payment-methods";
+import { findOrganizationSettings } from "@/server/repositories/settings.repository";
 import Link from "next/link";
 
 export const metadata = { title: "Invoice" };
@@ -27,6 +29,9 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const canInvoice = await requirePermission(Permissions.BILLING_INVOICE_CREATE).then(() => true).catch(() => false);
   const canPay = await requirePermission(Permissions.BILLING_PAYMENT_CREATE).then(() => true).catch(() => false);
   const payable = ["issued", "partially_paid"].includes(invoice.status) && Number(invoice.balance) > 0;
+  const staff = await requirePermission(Permissions.BILLING_READ).catch(() => null);
+  const orgSettings = staff ? await findOrganizationSettings(staff.membership.organization_id).catch(() => null) : null;
+  const paymentMethods = enabledPaymentMethods(orgSettings?.disabled_payment_methods);
 
   return (
     <div className="staff-page">
@@ -45,11 +50,12 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
             <div><dt>Tax</dt><dd>{Number(invoice.tax_total).toLocaleString()} {invoice.currency_code}</dd></div>
             <div><dt>Total</dt><dd><strong>{Number(invoice.total).toLocaleString()} {invoice.currency_code}</strong></dd></div>
             <div><dt>Balance</dt><dd><strong>{Number(invoice.balance).toLocaleString()} {invoice.currency_code}</strong></dd></div>
+            <div><dt>Due date</dt><dd>{invoice.due_at ? new Date(invoice.due_at).toLocaleDateString() : "—"}</dd></div>
           </dl>
         </section>
         <div className="staff-detail-side">
           {canInvoice ? <InvoiceActions canVoid={invoice.status !== "paid" && invoice.status !== "void"} invoiceId={invoice.id} status={invoice.status} /> : null}
-          {canPay && payable ? <PaymentForm balance={Number(invoice.balance)} currency={invoice.currency_code} invoiceId={invoice.id} /> : null}
+          {canPay && payable ? <PaymentForm balance={Number(invoice.balance)} currency={invoice.currency_code} invoiceId={invoice.id} methods={paymentMethods} /> : null}
           <section className="staff-panel">
             <div className="staff-panel__header"><h2>Payments</h2></div>
             {payments.length === 0 ? <p className="staff-table-empty">No payments recorded.</p> : (

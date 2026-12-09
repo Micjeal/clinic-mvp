@@ -37,6 +37,8 @@ export async function createInvoice(input: {
   currencyCode: string;
   subtotal: number;
   total: number;
+  taxTotal?: number;
+  dueAt?: string | null;
   items: { description: string; quantity: number; unitPrice: number; lineTotal: number; serviceId?: string | null }[];
 }) {
   const supabase = await createClient();
@@ -48,8 +50,10 @@ export async function createInvoice(input: {
     status: "draft",
     currency_code: input.currencyCode,
     subtotal: input.subtotal,
+    tax_total: input.taxTotal ?? 0,
     total: input.total,
     balance: input.total,
+    due_at: input.dueAt ?? null,
   };
   const { data: invoice, error } = await supabase.from("invoices").insert(invoiceInsert).select("id").single();
   if (error) throw error;
@@ -66,7 +70,7 @@ export async function createInvoice(input: {
   return { invoiceId: invoice.id, itemIds: (insertedItems ?? []).map((row) => row.id) };
 }
 
-export async function updateInvoiceStatus(invoiceId: string, organizationId: string, patch: Partial<Pick<InvoiceRow, "status" | "balance" | "issued_at" | "subtotal" | "total" | "discount_total" | "tax_total">>) {
+export async function updateInvoiceStatus(invoiceId: string, organizationId: string, patch: Partial<Pick<InvoiceRow, "status" | "balance" | "issued_at" | "due_at" | "subtotal" | "total" | "discount_total" | "tax_total">>) {
   const supabase = await createClient();
   const { error } = await supabase.from("invoices").update(patch).eq("id", invoiceId).eq("organization_id", organizationId);
   if (error) throw error;

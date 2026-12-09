@@ -1682,6 +1682,9 @@ export type Database = {
         Row: {
           appointment_reminders_enabled: boolean
           auto_invoicing_enabled: boolean
+          bank_account_name: string | null
+          bank_account_number: string | null
+          bank_name: string | null
           brand_color: string
           booking_max_advance_days: number
           booking_min_advance_minutes: number
@@ -1689,10 +1692,14 @@ export type Database = {
           created_at: string
           default_date_format: string
           default_locale: string
+          default_tax_rate_percent: number
           default_time_format: string
+          disabled_payment_methods: string[]
           email_notifications_enabled: boolean
           sms_notifications_enabled: boolean
           in_app_notifications_enabled: boolean
+          invoice_due_days: number
+          invoice_prefix: string
           mobile_money_account_name: string | null
           mobile_money_number: string | null
           mobile_money_provider: string | null
@@ -1700,6 +1707,7 @@ export type Database = {
           organization_id: string
           patient_cancellation_enabled: boolean
           payment_instructions: string | null
+          receipt_footer: string | null
           reminder_hours_before: number
           updated_at: string
           updated_by: string | null
@@ -1707,6 +1715,9 @@ export type Database = {
         Insert: {
           appointment_reminders_enabled?: boolean
           auto_invoicing_enabled?: boolean
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
           brand_color?: string
           booking_max_advance_days?: number
           booking_min_advance_minutes?: number
@@ -1714,10 +1725,14 @@ export type Database = {
           created_at?: string
           default_date_format?: string
           default_locale?: string
+          default_tax_rate_percent?: number
           default_time_format?: string
+          disabled_payment_methods?: string[]
           email_notifications_enabled?: boolean
           sms_notifications_enabled?: boolean
           in_app_notifications_enabled?: boolean
+          invoice_due_days?: number
+          invoice_prefix?: string
           mobile_money_account_name?: string | null
           mobile_money_number?: string | null
           mobile_money_provider?: string | null
@@ -1725,6 +1740,7 @@ export type Database = {
           organization_id: string
           patient_cancellation_enabled?: boolean
           payment_instructions?: string | null
+          receipt_footer?: string | null
           reminder_hours_before?: number
           updated_at?: string
           updated_by?: string | null
@@ -1732,6 +1748,9 @@ export type Database = {
         Update: {
           appointment_reminders_enabled?: boolean
           auto_invoicing_enabled?: boolean
+          bank_account_name?: string | null
+          bank_account_number?: string | null
+          bank_name?: string | null
           brand_color?: string
           booking_max_advance_days?: number
           booking_min_advance_minutes?: number
@@ -1739,10 +1758,14 @@ export type Database = {
           created_at?: string
           default_date_format?: string
           default_locale?: string
+          default_tax_rate_percent?: number
           default_time_format?: string
+          disabled_payment_methods?: string[]
           email_notifications_enabled?: boolean
           sms_notifications_enabled?: boolean
           in_app_notifications_enabled?: boolean
+          invoice_due_days?: number
+          invoice_prefix?: string
           mobile_money_account_name?: string | null
           mobile_money_number?: string | null
           mobile_money_provider?: string | null
@@ -1750,6 +1773,7 @@ export type Database = {
           organization_id?: string
           patient_cancellation_enabled?: boolean
           payment_instructions?: string | null
+          receipt_footer?: string | null
           reminder_hours_before?: number
           updated_at?: string
           updated_by?: string | null

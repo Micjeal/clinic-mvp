@@ -61,6 +61,13 @@ const paymentSchema = z.object({
   mobile_money_number: optionalText(30),
   mobile_money_account_name: optionalText(120),
   payment_instructions: optionalText(500),
+  invoice_prefix: z.string().trim().regex(/^[A-Za-z0-9][A-Za-z0-9-]{0,11}$/, "Use 1–12 letters, digits or dashes").optional().or(z.literal("")),
+  invoice_due_days: z.coerce.number().int().min(0).max(365),
+  default_tax_rate_percent: z.coerce.number().min(0).max(100),
+  receipt_footer: optionalText(300),
+  bank_name: optionalText(80),
+  bank_account_name: optionalText(120),
+  bank_account_number: optionalText(40),
 });
 
 const organizationSchema = z.object({
@@ -140,6 +147,13 @@ export async function updatePaymentSettingsAction(_prev: unknown, formData: Form
       mobile_money_number: input.mobile_money_number || null,
       mobile_money_account_name: input.mobile_money_account_name || null,
       payment_instructions: input.payment_instructions || null,
+      invoice_prefix: input.invoice_prefix || "INV-",
+      invoice_due_days: input.invoice_due_days,
+      default_tax_rate_percent: input.default_tax_rate_percent,
+      receipt_footer: input.receipt_footer || null,
+      bank_name: input.bank_name || null,
+      bank_account_name: input.bank_account_name || null,
+      bank_account_number: input.bank_account_number || null,
     });
     revalidateSettings();
     revalidatePath("/portal/billing");
@@ -147,6 +161,22 @@ export async function updatePaymentSettingsAction(_prev: unknown, formData: Form
   } catch (error) {
     logServerError("settings", "payments-update-failed", error);
     return { error: safeServerMessage(error, "We couldn't save the payment settings.") };
+  }
+}
+
+const PAYMENT_METHOD_KEYS = ["cash", "card", "mobile_money", "bank_transfer", "insurance", "other"] as const;
+const paymentMethodsSchema = z.array(z.enum(PAYMENT_METHOD_KEYS)).min(1);
+
+export async function setPaymentMethodsAction(enabled: unknown) {
+  try {
+    const methods = paymentMethodsSchema.parse(enabled);
+    const disabled = PAYMENT_METHOD_KEYS.filter((key) => !methods.includes(key));
+    await updatePaymentSettings({ disabled_payment_methods: disabled });
+    revalidateSettings();
+    return { success: true };
+  } catch (error) {
+    logServerError("settings", "payment-methods-update-failed", error);
+    return { error: safeServerMessage(error, "We couldn't save the payment methods.") };
   }
 }
 

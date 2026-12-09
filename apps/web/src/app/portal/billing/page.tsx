@@ -1,4 +1,4 @@
-import { Wallet, Smartphone } from "lucide-react";
+import { Wallet, Smartphone, Landmark } from "lucide-react";
 import { requirePatient } from "@/server/auth/require-patient";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clinicOrganizationId } from "@/config/clinic";
@@ -10,10 +10,10 @@ export default async function PortalBillingPage() {
   const { patient } = await requirePatient();
   const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
   const [invoicesRes, labRes, imagingRes, settingsRes] = await Promise.all([
-    admin.from("invoices").select("id,invoice_number,status,currency_code,total,balance,issued_at").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(50),
+    admin.from("invoices").select("id,invoice_number,status,currency_code,total,balance,issued_at,due_at").eq("patient_id", patient.id).order("created_at", { ascending: false }).limit(50),
     admin.from("lab_results").select("id,result_value,unit,reference_range,abnormal_flag,result_text,resulted_at,lab_order_items!inner(lab_orders!inner(patient_id))").eq("lab_order_items.lab_orders.patient_id", patient.id).eq("patient_visible", true).order("resulted_at", { ascending: false }).limit(50),
     admin.from("imaging_reports").select("id,findings,impression,status,patient_visible,reported_at,imaging_orders!inner(patient_id)").eq("imaging_orders.patient_id", patient.id).eq("patient_visible", true).order("reported_at", { ascending: false }).limit(50),
-    admin.from("organization_settings").select("mobile_money_provider,mobile_money_number,mobile_money_account_name,payment_instructions").eq("organization_id", clinicOrganizationId()).maybeSingle(),
+    admin.from("organization_settings").select("mobile_money_provider,mobile_money_number,mobile_money_account_name,payment_instructions,bank_name,bank_account_name,bank_account_number").eq("organization_id", clinicOrganizationId()).maybeSingle(),
   ]);
   const invoices = invoicesRes.data ?? [];
   const labResults = labRes.data ?? [];
@@ -21,6 +21,7 @@ export default async function PortalBillingPage() {
   const paySettings = settingsRes.data;
   const hasBalance = invoices.some((inv) => Number(inv.balance) > 0);
   const showMobileMoney = Boolean(paySettings?.mobile_money_number) && hasBalance;
+  const showBank = Boolean(paySettings?.bank_name && paySettings?.bank_account_number) && hasBalance;
 
   return (
     <div className="patient-portal-page">
@@ -45,9 +46,18 @@ export default async function PortalBillingPage() {
             </div>
           </div>
         ) : null}
+        {showBank ? (
+          <div className="patient-pay-card">
+            <span className="patient-pay-card__icon"><Landmark aria-hidden="true" /></span>
+            <div>
+              <h3>Pay by bank transfer</h3>
+              <p>Bank: <strong>{paySettings?.bank_name}</strong>{paySettings?.bank_account_name ? <> · {paySettings.bank_account_name}</> : null} · Account: <strong>{paySettings?.bank_account_number}</strong>. Quote your invoice number as the reference.</p>
+            </div>
+          </div>
+        ) : null}
         {invoices.length === 0 ? <div className="patient-empty-state"><Wallet aria-hidden="true" /><div><h3>No invoices yet</h3><p>Charges for your visits will appear here once billed.</p></div></div> : (
           <div className="patient-table-wrap"><table className="patient-table">
-            <thead><tr><th>Invoice</th><th>Status</th><th className="patient-col-amount">Total</th><th className="patient-col-amount">Balance</th><th>Issued</th></tr></thead>
+            <thead><tr><th>Invoice</th><th>Status</th><th className="patient-col-amount">Total</th><th className="patient-col-amount">Balance</th><th>Issued</th><th>Due</th></tr></thead>
             <tbody>
               {invoices.map((inv) => (
                 <tr key={inv.id}>
@@ -56,6 +66,7 @@ export default async function PortalBillingPage() {
                   <td>{Number(inv.total).toLocaleString()} {inv.currency_code}</td>
                   <td>{Number(inv.balance).toLocaleString()} {Number(inv.balance) > 0 ? inv.currency_code : ""}</td>
                   <td>{inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : "—"}</td>
+                  <td>{inv.due_at ? new Date(inv.due_at).toLocaleDateString() : "—"}</td>
                 </tr>
               ))}
             </tbody>
