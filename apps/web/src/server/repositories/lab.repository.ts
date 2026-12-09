@@ -41,6 +41,26 @@ export async function listOrderableEncounters(organizationId: string) {
   return data ?? [];
 }
 
+export async function listOutstandingLabTests(organizationId: string, patientId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("lab_order_items")
+    .select("id,status,lab_test_id,lab_tests(id,code,name),lab_results(approved_at,patient_visible),lab_orders!inner(patient_id,status,organization_id)")
+    .eq("lab_orders.organization_id", organizationId)
+    .eq("lab_orders.patient_id", patientId)
+    .neq("lab_orders.status", "cancelled")
+    .neq("status", "cancelled");
+  if (error) throw error;
+  const byTest = new Map<string, { id: string; code: string; name: string }>();
+  for (const item of data ?? []) {
+    const rows = item.lab_results == null ? [] : Array.isArray(item.lab_results) ? item.lab_results : [item.lab_results];
+    if (rows.some((result) => result?.approved_at)) continue;
+    const test = item.lab_tests;
+    if (test?.id && !byTest.has(test.id)) byTest.set(test.id, { id: test.id, code: test.code ?? "", name: test.name ?? "" });
+  }
+  return [...byTest.values()];
+}
+
 export async function createLabOrder(input: {
   organizationId: string; facilityId: string; departmentId: string; encounterId: string; patientId: string;
   orderedBy: string; priority: string; clinicalNotes: string | null; testIds: string[];

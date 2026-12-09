@@ -6537,3 +6537,9 @@ img { max-width: 100%; }
 .patient-record-page .staff-simple-list li > span:last-child { flex: 0 0 auto; color: var(--slate-600); font-size: .7rem; text-align: right; white-space: nowrap; }
 .patient-record-page .staff-simple-list strong { font-weight: 700; }
 .patient-record-page .staff-simple-list em { font-style: normal; }
+
+/* Lab order — outstanding/missing result highlights */
+.lab-order-outstanding { margin: .75rem 0 0; padding: .65rem .85rem; border: 1px solid #FDE68A; border-left: 3px solid #F59E0B; border-radius: 8px; background: #FFFBEB; color: #92400E; font-size: .8rem; line-height: 1.5; }
+.lab-order-outstanding strong { font-weight: 750; }
+.lab-order-test-card__missing { display: inline-block; margin-top: .35rem; padding: .15rem .5rem; border-radius: 999px; background: #FFFBEB; border: 1px solid #FDE68A; color: #B45309; font-size: .64rem; font-weight: 800; font-style: normal; letter-spacing: .03em; text-transform: uppercase; }
+.lab-order-missing { color: #B45309; font-weight: 800; }

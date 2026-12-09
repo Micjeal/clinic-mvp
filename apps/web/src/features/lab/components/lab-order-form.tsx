@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createLabOrderAction, requestLabTestAction } from "@/server/actions/lab.actions";
+import { createLabOrderAction, getOutstandingLabTestsAction, requestLabTestAction } from "@/server/actions/lab.actions";
 
 type Encounter = { id: string; patient_id: string; started_at: string | null; status: string | null; patients?: { first_name?: string; last_name?: string; patient_number?: string } | null };
 type Test = { id: string; code: string; name: string; specimen_type: string | null; price: number; currency_code: string };
+type OutstandingTest = { id: string; code: string; name: string };
 
 export function LabOrderForm({ encounters, tests, initialEncounterId = "" }: { encounters: Encounter[]; tests: Test[]; initialEncounterId?: string }) {
   const router = useRouter();
@@ -17,8 +18,26 @@ export function LabOrderForm({ encounters, tests, initialEncounterId = "" }: { e
   const [encounterId, setEncounterId] = useState(initialEncounterId);
   const [encOpen, setEncOpen] = useState(false);
   const [priority, setPriority] = useState("routine");
+  const [outstanding, setOutstanding] = useState<Map<string, OutstandingTest>>(new Map());
+  const lastFetchedRef = useRef("");
 
   const filteredTests = tests.filter((test) => `${test.code} ${test.name}`.toLowerCase().includes(query.toLowerCase()));
+
+  useEffect(() => {
+    if (!encounterId || lastFetchedRef.current === encounterId) return;
+    lastFetchedRef.current = encounterId;
+    let cancelled = false;
+    getOutstandingLabTestsAction(encounterId).then((result) => {
+      if (cancelled || result.error) return;
+      const map = new Map((result.tests ?? []).map((test) => [test.id, test]));
+      setOutstanding(map);
+      const catalogIds = new Set(tests.map((test) => test.id));
+      const autoIds = [...map.keys()].filter((id) => catalogIds.has(id));
+      if (autoIds.length) setSelected((prev) => [...new Set([...prev, ...autoIds])]);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encounterId]);
 
   return (
     <form action={(formData) => startTransition(async () => {
@@ -47,7 +66,7 @@ export function LabOrderForm({ encounters, tests, initialEncounterId = "" }: { e
                   const patient = encounter.patients;
                   const active = encounterId === encounter.id;
                   return (
-                    <button className={`encounter-picker__item${active ? " is-active" : ""}`} key={encounter.id} onClick={() => { setEncounterId(encounter.id); setEncQuery(""); setEncOpen(false); }} type="button">
+                    <button className={`encounter-picker__item${active ? " is-active" : ""}`} key={encounter.id} onClick={() => { setEncounterId(encounter.id); setEncQuery(""); setEncOpen(false); setOutstanding(new Map()); }} type="button">
                       <span className="encounter-picker__avatar" aria-hidden="true">{(patient?.first_name?.[0] ?? "P")}{(patient?.last_name?.[0] ?? "")}</span>
                       <span className="encounter-picker__info">
                         <strong>{patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</strong>
@@ -77,6 +96,11 @@ export function LabOrderForm({ encounters, tests, initialEncounterId = "" }: { e
       <section className="staff-editor-section">
         <p className="eyebrow">Tests</p>
         <h2>Select tests <span className="lab-order-count">{selected.length} selected</span></h2>
+        {outstanding.size > 0 ? (
+          <p className="lab-order-outstanding" role="status">
+            <strong>{outstanding.size} test{outstanding.size === 1 ? "" : "s"} auto-selected</strong> — this patient has missing results: {[...outstanding.values()].slice(0, 4).map((t) => t.name).join(", ")}{outstanding.size > 4 ? ` +${outstanding.size - 4} more` : ""}.
+          </p>
+        ) : null}
         <div className="lab-order-tests-toolbar">
           <div className="lab-order-search lab-order-search--grow"><input onChange={(event) => setQuery(event.target.value)} placeholder="Search tests by name or code…" value={query} /></div>
           <RequestTestButton />
@@ -103,6 +127,7 @@ export function LabOrderForm({ encounters, tests, initialEncounterId = "" }: { e
                   </span>
                   <strong>{test.name}</strong>
                   <small>{test.specimen_type ?? "Specimen not specified"}</small>
+                  {outstanding.has(test.id) ? <em className="lab-order-test-card__missing">Missing result</em> : null}
                 </span>
               </label>
             );
