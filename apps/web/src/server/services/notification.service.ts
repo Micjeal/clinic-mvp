@@ -149,6 +149,12 @@ export async function sendNotification(input: NotificationInput) {
       return false;
     }
   }
+  if (channel === "in_app" && input.recipientPatientId) {
+    try {
+      const { sendPushToPatient } = await import("@/server/services/push.service");
+      await sendPushToPatient(input.recipientPatientId, { title: input.subject, body: input.message });
+    } catch { /* push is best-effort */ }
+  }
   return channel === "in_app";
 }
 

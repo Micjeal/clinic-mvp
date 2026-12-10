@@ -1,6 +1,6 @@
 "use client";
 
-import { Wallet, ArrowLeft,Bell,CalendarDays,CalendarPlus,CircleHelp,Cross,Ellipsis,FileText,LayoutDashboard,LogOut,Menu,PanelLeftClose,PanelLeftOpen,UserRound,X} from "lucide-react";
+import { Wallet, ArrowLeft,Bell,CalendarDays,CalendarPlus,CircleHelp,Cross,Ellipsis,FileText,LayoutDashboard,LogOut,Menu,PanelLeftClose,PanelLeftOpen,Smartphone,UserRound,X} from "lucide-react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
@@ -164,6 +164,61 @@ function NotificationBell({notifications}:{notifications:PortalNotification[]}){
   </div>;
 }
 
+function urlBase64ToUint8Array(base64:string){
+  const padding="=".repeat((4-base64.length%4)%4);
+  const normalized=(base64+padding).replace(/-/g,"+").replace(/_/g,"/");
+  const raw=window.atob(normalized);
+  const output=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)output[i]=raw.charCodeAt(i);
+  return output;
+}
+
+function PushOptIn(){
+  const [state,setState]=useState<"loading"|"unsupported"|"denied"|"off"|"on">("loading");
+  const [installEvent,setInstallEvent]=useState<{prompt:()=>Promise<void>}|null>(null);
+  const [busy,setBusy]=useState(false);
+
+  useEffect(()=>{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){setState("unsupported");return;}
+    let mounted=true;
+    void navigator.serviceWorker.register("/sw.js").catch(()=>{});
+    if(Notification.permission==="denied"){setState("denied");return;}
+    void navigator.serviceWorker.ready.then(reg=>reg.pushManager.getSubscription()).then(sub=>{
+      if(mounted)setState(sub?"on":"off");
+    }).catch(()=>{if(mounted)setState("off");});
+    const onInstall=(event:Event)=>{event.preventDefault();setInstallEvent(event as unknown as {prompt:()=>Promise<void>});};
+    window.addEventListener("beforeinstallprompt",onInstall);
+    return()=>{mounted=false;window.removeEventListener("beforeinstallprompt",onInstall);};
+  },[]);
+
+  const enable=async()=>{
+    const vapidKey=process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+    if(!vapidKey){setState("unsupported");return;}
+    setBusy(true);
+    try{
+      const permission=await Notification.requestPermission();
+      if(permission!=="granted"){setState(permission==="denied"?"denied":"off");return;}
+      const registration=await navigator.serviceWorker.ready;
+      const subscription=await registration.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(vapidKey)});
+      const json=subscription.toJSON();
+      const response=await fetch("/api/push/subscribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({endpoint:subscription.endpoint,keys:{p256dh:json.keys?.p256dh,auth:json.keys?.auth}})});
+      if(response.ok)setState("on");else setState("off");
+    }catch{setState("off");}finally{setBusy(false);}
+  };
+
+  const install=async()=>{
+    if(!installEvent)return;
+    try{await installEvent.prompt();}catch{/* dismissed */}
+    setInstallEvent(null);
+  };
+
+  if(state==="loading"||state==="unsupported"||state==="denied")return null;
+  return <>
+    {state==="off"?<button className="patient-push-optin" disabled={busy} onClick={()=>void enable()} type="button"><Bell aria-hidden="true" />{busy?"Enabling…":"Enable alerts"}</button>:null}
+    {installEvent?<button className="patient-push-optin" onClick={()=>void install()} type="button"><Smartphone aria-hidden="true" />Install app</button>:null}
+  </>;
+}
+
 export function PatientPortalShell({children,clinic,patient,notifications=[]}:{children:React.ReactNode;clinic:string;patient:{name:string;email:string;initials:string};notifications?:PortalNotification[]}){
   const [accountOpen,setAccountOpen]=useState(false);
   const [sidebarCollapsed,setSidebarCollapsed]=useState(false);
@@ -199,7 +254,7 @@ export function PatientPortalShell({children,clinic,patient,notifications=[]}:{c
     <div className="patient-portal-workspace">
       <header className="patient-portal-topbar">
         <Link className="patient-portal-topbar__clinic" href="/portal"><span><Cross aria-hidden="true" /></span><span><strong>{clinic}</strong><small>Patient portal</small></span></Link>
-        <div className="patient-topbar-actions"><ThemeToggle /><NotificationBell notifications={notifications}/><button aria-controls="patient-account-drawer" aria-expanded={accountOpen} className="patient-account-control" onClick={()=>setAccountOpen(true)} ref={accountButtonRef} type="button"><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>Patient account</small></span><Menu aria-hidden="true" /></button></div>
+        <div className="patient-topbar-actions"><PushOptIn /><ThemeToggle /><NotificationBell notifications={notifications}/><button aria-controls="patient-account-drawer" aria-expanded={accountOpen} className="patient-account-control" onClick={()=>setAccountOpen(true)} ref={accountButtonRef} type="button"><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>Patient account</small></span><Menu aria-hidden="true" /></button></div>
       </header>
       <main className="patient-portal-main" id="portal-main-content">{children}</main>
     </div>
