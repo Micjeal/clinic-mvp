@@ -3,6 +3,8 @@ import { requirePatient } from "@/server/auth/require-patient";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clinicOrganizationId } from "@/config/clinic";
 import { PatientPageHeader } from "@/features/patient/components/patient-content";
+import { MomoPayButton } from "@/features/portal/components/momo-pay-button";
+import { isMomoConfigured } from "@/server/services/momo.service";
 
 export const metadata = { title: "Billing & Results" };
 
@@ -20,6 +22,7 @@ export default async function PortalBillingPage() {
   const imagingReports = imagingRes.data ?? [];
   const paySettings = settingsRes.data;
   const hasBalance = invoices.some((inv) => Number(inv.balance) > 0);
+  const momoEnabled = isMomoConfigured() && hasBalance;
   const showMobileMoney = Boolean(paySettings?.mobile_money_number) && hasBalance;
   const showBank = Boolean(paySettings?.bank_name && paySettings?.bank_account_number) && hasBalance;
 
@@ -56,8 +59,8 @@ export default async function PortalBillingPage() {
           </div>
         ) : null}
         {invoices.length === 0 ? <div className="patient-empty-state"><Wallet aria-hidden="true" /><div><h3>No invoices yet</h3><p>Charges for your visits will appear here once billed.</p></div></div> : (
-          <div className="patient-table-wrap"><table className="patient-table">
-            <thead><tr><th>Invoice</th><th>Status</th><th className="patient-col-amount">Total</th><th className="patient-col-amount">Balance</th><th>Issued</th><th>Due</th></tr></thead>
+          <div className="patient-table-wrap"><table className="patient-table patient-table--scroll">
+            <thead><tr><th>Invoice</th><th>Status</th><th className="patient-col-amount">Total</th><th className="patient-col-amount">Balance</th><th>Issued</th><th>Due</th>{momoEnabled ? <th /> : null}</tr></thead>
             <tbody>
               {invoices.map((inv) => (
                 <tr key={inv.id}>
@@ -67,6 +70,7 @@ export default async function PortalBillingPage() {
                   <td>{Number(inv.balance).toLocaleString()} {Number(inv.balance) > 0 ? inv.currency_code : ""}</td>
                   <td>{inv.issued_at ? new Date(inv.issued_at).toLocaleDateString() : "—"}</td>
                   <td>{inv.due_at ? new Date(inv.due_at).toLocaleDateString() : "—"}</td>
+                  {momoEnabled ? <td>{Number(inv.balance) > 0 ? <MomoPayButton balance={Number(inv.balance)} currency={inv.currency_code} defaultPhone={patient.phone} invoiceId={inv.id} invoiceNumber={inv.invoice_number} /> : null}</td> : null}
                 </tr>
               ))}
             </tbody>

@@ -3909,6 +3909,7 @@ a.staff-kpi:hover { border-color: #bcd2e0; box-shadow: 0 10px 22px rgba(12, 39, 
 .patient-table td { padding: .7rem .9rem; border-bottom: 1px solid var(--slate-100); }
 .patient-table tr:last-child td { border-bottom: none; }
 .patient-col-amount { text-align: right; white-space: nowrap; }
+.patient-table--scroll { min-width: 42rem; }
 .patient-status { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--blue-50); color: var(--slate-700); text-transform: capitalize; }
 .patient-status--paid, .patient-status--completed { background: #dcfce7; color: #166534; }
 .patient-status--issued, .patient-status--partially_paid { background: #fef9c3; color: #854d0e; }
@@ -6661,3 +6662,35 @@ img { max-width: 100%; }
 .portal-tour-replay:hover { border-color: #8fd0c9; }
 .portal-tour-replay svg { width: .95rem; }
 @media (max-width: 520px) { .portal-tour__body { padding: 1.4rem 1.25rem 1rem; } .portal-tour__footer { flex-direction: column; align-items: stretch; } .portal-tour__nav { justify-content: space-between; } }
+
+/* Portal — MTN MoMo pay button + dialog */
+.momo-pay-button { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .8rem; border: 0; border-radius: 8px; background: #0a6e70; color: #fff; font-size: .74rem; font-weight: 750; cursor: pointer; white-space: nowrap; }
+.momo-pay-button:hover { background: #0d8587; }
+.momo-pay-button svg { width: .85rem; }
+.momo-pay-backdrop { position: fixed; z-index: 1500; inset: 0; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(10, 39, 66, .5); backdrop-filter: blur(4px); }
+.momo-pay-dialog { width: min(26rem, 100%); overflow: hidden; border-radius: 18px; background: #fff; box-shadow: 0 28px 80px rgba(15, 23, 42, .3); }
+.momo-pay-dialog__header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.1rem 1.25rem; border-bottom: 1px solid #edf1f6; }
+.momo-pay-dialog__header h3 { margin: 0; color: var(--navy-950); font-size: 1.05rem; }
+.momo-pay-dialog__header p { margin: .2rem 0 0; color: var(--slate-600); font-size: .78rem; }
+.momo-pay-dialog__close { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 8px; background: var(--slate-100); color: var(--slate-600); cursor: pointer; flex-shrink: 0; }
+.momo-pay-dialog__close svg { width: .9rem; }
+.momo-pay-dialog__body { padding: 1.25rem; }
+.momo-pay-dialog__body p { margin: 0 0 .9rem; color: var(--slate-600); font-size: .85rem; line-height: 1.55; }
+.momo-pay-dialog__body--center { text-align: center; }
+.momo-pay-dialog__body--center h4 { margin: 0 0 .5rem; color: var(--navy-950); font-size: 1.1rem; }
+.momo-pay-field { display: block; margin-bottom: .9rem; }
+.momo-pay-field span { display: block; margin-bottom: .35rem; color: var(--slate-700); font-size: .74rem; font-weight: 700; }
+.momo-pay-field input { width: 100%; padding: .7rem .85rem; border: 1px solid var(--slate-200); border-radius: 10px; font-size: .9rem; }
+.momo-pay-field input:focus { outline: 2px solid #99F6E4; border-color: #14b8a6; }
+.momo-pay-submit { width: 100%; padding: .75rem 1rem; border: 0; border-radius: 10px; background: #0a6e70; color: #fff; font-size: .85rem; font-weight: 750; cursor: pointer; }
+.momo-pay-submit:disabled { opacity: .55; cursor: not-allowed; }
+.momo-pay-submit:hover:not(:disabled) { background: #0d8587; }
+.momo-pay-ghost { padding: .75rem 1rem; border: 1px solid var(--slate-200); border-radius: 10px; background: #fff; color: var(--slate-600); font-size: .85rem; font-weight: 700; cursor: pointer; }
+.momo-pay-actions { display: flex; gap: .6rem; margin-top: .9rem; }
+.momo-pay-actions .momo-pay-submit, .momo-pay-actions .momo-pay-ghost { width: auto; flex: 1; }
+.momo-pay-error { color: #b91c1c; font-size: .8rem; }
+.momo-pay-hint { color: var(--slate-500); font-size: .78rem; }
+.momo-pay-spinner { display: inline-block; width: 2.6rem; height: 2.6rem; margin-bottom: .9rem; border: 3px solid #d9efec; border-top-color: #0a6e70; border-radius: 50%; animation: momo-spin .8s linear infinite; }
+@keyframes momo-spin { to { transform: rotate(360deg); } }
+.momo-pay-success-icon { width: 2.6rem; height: 2.6rem; color: #047857; margin-bottom: .4rem; }
+.momo-pay-fail-icon { width: 2.6rem; height: 2.6rem; color: #b91c1c; margin-bottom: .4rem; }
