@@ -1,6 +1,6 @@
 "use client";
 
-import { Wallet, ArrowLeft,Bell,CalendarDays,CalendarPlus,CircleHelp,Cross,Ellipsis,FileText,LayoutDashboard,LogOut,Menu,PanelLeftClose,PanelLeftOpen,Smartphone,UserRound,X} from "lucide-react";
+import { Wallet, ArrowLeft,Bell,CalendarDays,CalendarPlus,CircleHelp,Ellipsis,FileText,LayoutDashboard,LogOut,Menu,PanelLeftClose,PanelLeftOpen,Smartphone,UserRound,X} from "lucide-react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {useEffect,useRef,useState} from "react";
@@ -9,6 +9,7 @@ import {patientSignOutAction} from "@/server/actions/auth.actions";
 import {listPortalNotificationsAction,markAllNotificationsReadAction,markNotificationReadAction} from "@/server/actions/notification.actions";
 import type {PortalNotification} from "@/server/services/notification.service";
 import {ThemeToggle} from "@/components/layout/theme-toggle";
+import {PortalTour,PortalTourReplayButton} from "@/features/portal/components/portal-tour";
 
 const portalNavigation=[
   {href:"/portal",label:"Overview",icon:LayoutDashboard},
@@ -246,14 +247,14 @@ export function PatientPortalShell({children,clinic,patient,notifications=[]}:{c
   return <div className={`patient-portal-shell${sidebarCollapsed?" is-sidebar-collapsed":""}`}>
     <a className="skip-link" href="#portal-main-content">Skip to portal content</a>
     <aside className="patient-portal-sidebar">
-      <div className="patient-portal-brand-row"><Link aria-label={`${clinic} patient portal overview`} className="patient-portal-brand" href="/portal"><span><Cross aria-hidden="true" /></span><span><strong>{clinic}</strong><small>Patient portal</small></span></Link><button aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} className="patient-sidebar-toggle" onClick={()=>setSidebarCollapsed(value=>!value)} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} type="button">{sidebarCollapsed?<PanelLeftOpen aria-hidden="true"/>:<PanelLeftClose aria-hidden="true"/>}</button></div>
+      <div className="patient-portal-brand-row"><Link aria-label={`${clinic} patient portal overview`} className="patient-portal-brand" href="/portal"><img alt="" className="patient-portal-logo" src="/icons/hospica-logo.jpeg" /><span><strong>{clinic}</strong><small>Patient portal</small></span></Link><button aria-expanded={!sidebarCollapsed} aria-label={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} className="patient-sidebar-toggle" onClick={()=>setSidebarCollapsed(value=>!value)} title={sidebarCollapsed?"Expand sidebar":"Collapse sidebar"} type="button">{sidebarCollapsed?<PanelLeftOpen aria-hidden="true"/>:<PanelLeftClose aria-hidden="true"/>}</button></div>
       <PortalNavigation />
       <div className="patient-sidebar-profile"><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>Patient</small></span></div>
       <div className="patient-portal-sidebar__footer"><Link href="/"><ArrowLeft aria-hidden="true" />Back to Hospital Website</Link><SignOutButton /></div>
     </aside>
     <div className="patient-portal-workspace">
       <header className="patient-portal-topbar">
-        <Link className="patient-portal-topbar__clinic" href="/portal"><span><Cross aria-hidden="true" /></span><span><strong>{clinic}</strong><small>Patient portal</small></span></Link>
+        <Link className="patient-portal-topbar__clinic" href="/portal"><img alt="" className="patient-portal-logo" src="/icons/hospica-logo.jpeg" /><span><strong>{clinic}</strong><small>Patient portal</small></span></Link>
         <div className="patient-topbar-actions"><PushOptIn /><ThemeToggle /><NotificationBell notifications={notifications}/><button aria-controls="patient-account-drawer" aria-expanded={accountOpen} className="patient-account-control" onClick={()=>setAccountOpen(true)} ref={accountButtonRef} type="button"><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>Patient account</small></span><Menu aria-hidden="true" /></button></div>
       </header>
       <main className="patient-portal-main" id="portal-main-content">{children}</main>
@@ -263,9 +264,10 @@ export function PatientPortalShell({children,clinic,patient,notifications=[]}:{c
       <button aria-label="Close account menu" className="patient-account-backdrop" onClick={closeAccount} tabIndex={accountOpen?0:-1} type="button" />
       <aside aria-hidden={!accountOpen} aria-label="Patient account menu" className="patient-account-drawer" id="patient-account-drawer" inert={!accountOpen} ref={drawerRef}>
         <div className="patient-account-drawer__heading"><div><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>{patient.email}</small></span></div><button aria-label="Close account menu" onClick={closeAccount} ref={closeButtonRef} type="button"><X aria-hidden="true" /></button></div>
-        <nav aria-label="Patient account links"><Link href="/portal/help" onClick={closeAccount}><CircleHelp aria-hidden="true" />Help & Contact</Link><Link href="/" onClick={closeAccount}><ArrowLeft aria-hidden="true" />Back to Hospital Website</Link></nav>
+        <nav aria-label="Patient account links"><Link href="/portal/help" onClick={closeAccount}><CircleHelp aria-hidden="true" />Help & Contact</Link><PortalTourReplayButton className="patient-account-tour" /><Link href="/" onClick={closeAccount}><ArrowLeft aria-hidden="true" />Back to Hospital Website</Link></nav>
         <SignOutButton className="patient-account-signout" />
       </aside>
     </div>
+    <PortalTour />
   </div>;
 }
