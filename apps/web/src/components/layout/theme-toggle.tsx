@@ -7,8 +7,7 @@ export function ThemeToggle() {
   const [dark, setDark] = useState(false);
   useEffect(() => {
     const saved = window.localStorage.getItem("hospica.theme");
-    const prefers = window.matchMedia("(prefers-color-scheme: dark)").matches;
-    const next = saved ? saved === "dark" : prefers;
+    const next = saved ? saved === "dark" : false;
     setDark(next);
     document.documentElement.dataset.theme = next ? "dark" : "light";
   }, []);

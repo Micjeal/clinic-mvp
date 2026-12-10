@@ -5,7 +5,12 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, Bell, CalendarPlus, FileText, LayoutDashboard, Smartphone, UserRound, Wallet, X } from "lucide-react";
 
 const TOUR_FLAG = "portal-tour-seen";
+const TOUR_PWA_FLAG = "portal-tour-pwa-seen";
 export const TOUR_OPEN_EVENT = "portal-tour:open";
+
+function isStandalone(){
+  return window.matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+}
 
 const SLIDES = [
   {
@@ -47,14 +52,24 @@ export function PortalTour() {
   const dialogRef = useRef<HTMLDivElement>(null);
 
   const close = (seen = true) => {
-    if (seen) { try { window.localStorage.setItem(TOUR_FLAG, "1"); } catch { /* private mode */ } }
+    if (seen) {
+      try {
+        window.localStorage.setItem(TOUR_FLAG, "1");
+        if (isStandalone()) window.localStorage.setItem(TOUR_PWA_FLAG, "1");
+      } catch { /* private mode */ }
+    }
     setOpen(false);
   };
 
   useEffect(() => {
     let seen = true;
-    try { seen = Boolean(window.localStorage.getItem(TOUR_FLAG)); } catch { /* treat as seen-safe */ }
-    if (!seen) {
+    let pwaSeen = true;
+    try {
+      seen = Boolean(window.localStorage.getItem(TOUR_FLAG));
+      pwaSeen = Boolean(window.localStorage.getItem(TOUR_PWA_FLAG));
+    } catch { /* treat as seen-safe */ }
+    const standalone = isStandalone();
+    if (!seen || (standalone && !pwaSeen)) {
       const timer = window.setTimeout(() => setOpen(true), 600);
       return () => window.clearTimeout(timer);
     }
