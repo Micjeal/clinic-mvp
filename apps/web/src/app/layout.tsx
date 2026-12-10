@@ -13,6 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
       template: `%s | ${name}`,
     },
     description: organization?.description || clinicDescription(),
+    icons: { icon: "/icons/icon-192.png", apple: "/icons/icon-192.png" },
+    appleWebApp: { capable: true, statusBarStyle: "default", title: name },
   };
 }
 
