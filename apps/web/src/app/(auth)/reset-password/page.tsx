@@ -1,5 +1,3 @@
-import { Lock } from "lucide-react";
-
 import ResetPasswordForm from "@/components/forms/reset-password-form";
 
 export const metadata = { title: "Reset password" };
@@ -9,7 +7,7 @@ export default function ResetPasswordPage() {
     <section className="auth-page">
       <div className="site-container auth-layout">
         <div className="auth-intro">
-          <span className="icon-box"><Lock aria-hidden="true" /></span>
+          <img alt="Clinic logo" className="auth-logo" src="/icons/hospica-logo.jpeg" />
           <p className="eyebrow">Password reset</p>
           <h1>Set a new password.</h1>
           <p>Enter your new password below to complete the reset process.</p>

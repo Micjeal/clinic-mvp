@@ -1,4 +1,3 @@
-import { Mail } from "lucide-react";
 import Link from "next/link";
 
 import ForgotPasswordForm from "@/components/forms/forgot-password-form";
@@ -10,7 +9,7 @@ export default function ForgotPasswordPage() {
     <section className="auth-page">
       <div className="site-container auth-layout">
         <div className="auth-intro">
-          <span className="icon-box"><Mail aria-hidden="true" /></span>
+          <img alt="Clinic logo" className="auth-logo" src="/icons/hospica-logo.jpeg" />
           <p className="eyebrow">Password recovery</p>
           <h1>Reset your password.</h1>
           <p>Enter your email address and we&apos;ll send you a link to reset your password.</p>
