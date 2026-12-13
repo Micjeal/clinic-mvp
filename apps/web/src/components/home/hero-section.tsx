@@ -25,7 +25,7 @@ export async function HeroSection() {
       <div className="home-hero__photos">
         {PANELS.map((panel, i) => (
           <div className="home-hero__photo" key={i} style={{ clipPath: panel.clip }}>
-            <Image alt={panel.alt} fill priority={i === 0} sizes="33vw" src={panel.src} style={{ objectFit: "cover", objectPosition: "center top" }} />
+            <Image alt={panel.alt} fill loading="eager" priority={i === 0} sizes="33vw" src={panel.src} style={{ objectFit: "cover", objectPosition: "center top" }} />
           </div>
         ))}
       </div>
