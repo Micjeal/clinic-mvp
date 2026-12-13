@@ -2,7 +2,14 @@
 
 import { ChevronDown, Menu, UserRound, X } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+
+function isRouteActive(pathname: string, href: string) {
+  if (href === "/") return pathname === href;
+  if (href.startsWith("/#")) return false;
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
 
 const mobileGroups = [
   { label: "About", links: [{ label: "About us", href: "/about" }, { label: "Our facilities", href: "/facilities" }] },
@@ -11,6 +18,7 @@ const mobileGroups = [
 ] as const;
 
 export function MobileNavigation() {
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -64,14 +72,17 @@ export function MobileNavigation() {
               <span className="mobile-nav__title">Menu</span>
               <button aria-label="Close navigation" className="icon-button" onClick={closeNavigation} ref={closeButtonRef} type="button"><X aria-hidden="true" /></button>
             </div>
-            <Link className="mobile-nav__home" href="/" onClick={closeNavigation}>Home</Link>
-            <Link className="mobile-nav__home" href="/doctors" onClick={closeNavigation}>Our doctors</Link>
-            {mobileGroups.map((group) => (
-              <details className="mobile-nav__group" key={group.label} open>
-                <summary>{group.label}<ChevronDown aria-hidden="true" /></summary>
-                <div>{group.links.map((link) => <Link href={link.href} key={link.label} onClick={closeNavigation}>{link.label}</Link>)}</div>
-              </details>
-            ))}
+            <Link className={isRouteActive(pathname, "/") ? "mobile-nav__home is-active" : "mobile-nav__home"} href="/" onClick={closeNavigation}>Home</Link>
+            <Link className={isRouteActive(pathname, "/doctors") ? "mobile-nav__home is-active" : "mobile-nav__home"} href="/doctors" onClick={closeNavigation}>Our doctors</Link>
+            {mobileGroups.map((group) => {
+              const groupActive = group.links.some((link) => isRouteActive(pathname, link.href));
+              return (
+                <details className={groupActive ? "mobile-nav__group is-active" : "mobile-nav__group"} key={group.label} open>
+                  <summary>{group.label}<ChevronDown aria-hidden="true" /></summary>
+                  <div>{group.links.map((link) => <Link className={isRouteActive(pathname, link.href) ? "is-active" : ""} href={link.href} key={link.label} onClick={closeNavigation}>{link.label}</Link>)}</div>
+                </details>
+              );
+            })}
             <div className="mobile-nav__actions">
               <Link className="btn" href="/appointments" onClick={closeNavigation}>Book appointment</Link>
               <Link className="btn btn--secondary" href="/portal" onClick={closeNavigation}><UserRound aria-hidden="true" />Patient portal</Link>
