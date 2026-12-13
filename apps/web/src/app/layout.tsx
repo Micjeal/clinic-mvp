@@ -29,9 +29,6 @@ export default function Layout({
 }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: "try{if(window.localStorage.getItem('hospica.theme')==='dark'){document.documentElement.dataset.theme='dark';}}catch(e){}" }} />
-      </head>
       <body>{children}</body>
     </html>
   );

@@ -7,7 +7,6 @@ import { getPublicOrganizationProfile } from "@/server/services/settings.service
 import { DesktopNavigation } from "./desktop-navigation";
 import { HeaderScrollState } from "./header-scroll-state";
 import { MobileNavigation } from "./mobile-navigation";
-import { ThemeToggle } from "./theme-toggle";
 import { UtilityBar } from "./utility-bar";
 
 export async function SiteHeader() {
@@ -25,7 +24,6 @@ export async function SiteHeader() {
           <DesktopNavigation />
           <div className="main-header__actions">
             <Link className="portal-shortcut" href="/portal" aria-label="Patient portal"><UserRound aria-hidden="true" /></Link>
-            <ThemeToggle />
             <Link className="btn header-book-btn" href="/appointments">Book appointment</Link>
             <MobileNavigation />
           </div>

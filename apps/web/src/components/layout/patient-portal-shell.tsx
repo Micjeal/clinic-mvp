@@ -8,7 +8,6 @@ import {useEffect,useRef,useState} from "react";
 import {patientSignOutAction} from "@/server/actions/auth.actions";
 import {listPortalNotificationsAction,markAllNotificationsReadAction,markNotificationReadAction} from "@/server/actions/notification.actions";
 import type {PortalNotification} from "@/server/services/notification.service";
-import {ThemeToggle} from "@/components/layout/theme-toggle";
 import {PortalTour,PortalTourReplayButton} from "@/features/portal/components/portal-tour";
 
 const portalNavigation=[
@@ -255,7 +254,7 @@ export function PatientPortalShell({children,clinic,patient,notifications=[]}:{c
     <div className="patient-portal-workspace">
       <header className="patient-portal-topbar">
         <Link className="patient-portal-topbar__clinic" href="/portal"><img alt="" className="patient-portal-logo" src="/icons/hospica-logo.jpeg" /><span><strong>{clinic}</strong><small>Patient portal</small></span></Link>
-        <div className="patient-topbar-actions"><PushOptIn /><ThemeToggle /><NotificationBell notifications={notifications}/><button aria-controls="patient-account-drawer" aria-expanded={accountOpen} className="patient-account-control" onClick={()=>setAccountOpen(true)} ref={accountButtonRef} type="button"><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>Patient account</small></span><Menu aria-hidden="true" /></button></div>
+        <div className="patient-topbar-actions"><PushOptIn /><NotificationBell notifications={notifications}/><button aria-controls="patient-account-drawer" aria-expanded={accountOpen} className="patient-account-control" onClick={()=>setAccountOpen(true)} ref={accountButtonRef} type="button"><span className="patient-avatar" aria-hidden="true">{patient.initials}</span><span><strong>{patient.name}</strong><small>Patient account</small></span><Menu aria-hidden="true" /></button></div>
       </header>
       <main className="patient-portal-main" id="portal-main-content">{children}</main>
     </div>
