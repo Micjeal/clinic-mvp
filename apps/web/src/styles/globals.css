@@ -4207,7 +4207,7 @@ a.staff-kpi:hover { border-color: #bcd2e0; box-shadow: 0 10px 22px rgba(12, 39, 
 .home-hero__overlay { position: relative; z-index: 2; height: 100%; min-height: clamp(22rem,42vw,31rem); display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 4.5rem; }
 .home-hero__content { min-width: 0; }
 .home-hero__content .hero-search { margin: 0 0 1.1rem; }
-.home-hero__title { display: inline-block; max-width: min(92vw,40rem); margin: 0; padding: .85rem 2.25rem .85rem 2.5rem; background: var(--navy-900); color: var(--white); font-family: var(--font-display); font-size: clamp(1.5rem,3.2vw,2.5rem); font-weight: 750; letter-spacing: -.02em; text-transform: uppercase; border-radius: 0 999px 999px 0; line-height: 1.15; }
+.home-hero__title { display: inline-block; max-width: min(92vw,40rem); margin: 0; padding: .35rem 0; background: transparent; color: var(--white); font-family: var(--font-display); font-size: clamp(1.5rem,3.2vw,2.5rem); font-weight: 750; letter-spacing: -.02em; text-transform: uppercase; line-height: 1.15; text-shadow: 0 2px 18px rgba(7,28,47,.55); }
 .home-hero__sub { margin: .9rem 0 0; max-width: 34rem; color: rgba(255,255,255,.85); font-size: .95rem; line-height: 1.6; }
 .home-hero__badge { position: absolute; top: 1.25rem; right: 0; z-index: 4; display: flex; align-items: center; gap: .6rem; background: var(--white); border-radius: 0 0 0 var(--radius-lg); padding: .85rem 1.5rem 1.1rem 1.75rem; box-shadow: var(--shadow-sm); }
 .home-hero__badge-mark { position: relative; width: 1.5rem; height: 1.5rem; }
@@ -4361,7 +4361,7 @@ img { max-width: 100%; }
   .home-hero--strip { min-height: 0; }
   .home-hero__overlay { min-height: 0; padding: 4.5rem 0 4rem; justify-content: flex-end; }
   .home-hero__content .hero-search { max-width: 100%; margin-bottom: .9rem; }
-  .home-hero__title { font-size: clamp(1.3rem,6vw,1.9rem); padding: .7rem 1.4rem .7rem 1.6rem; }
+  .home-hero__title { font-size: clamp(1.3rem,6vw,1.9rem); padding: .35rem 0; }
   .home-hero__sub { font-size: .82rem; }
   .home-hero__badge { top: .75rem; right: 0; padding: .6rem 1rem .8rem 1.2rem; }
   .home-hero__badge-name { font-size: .78rem; }
