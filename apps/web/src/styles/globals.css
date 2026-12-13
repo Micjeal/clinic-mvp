@@ -3923,7 +3923,7 @@ a.staff-kpi:hover { border-color: #bcd2e0; box-shadow: 0 10px 22px rgba(12, 39, 
 .patient-table td { padding: .7rem .9rem; border-bottom: 1px solid var(--slate-100); }
 .patient-table tr:last-child td { border-bottom: none; }
 .patient-col-amount { text-align: right; white-space: nowrap; }
-.patient-table--scroll { min-width: 42rem; }
+.patient-table--scroll { min-width: 46rem; }
 .patient-status { display: inline-block; padding: .15rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 600; background: var(--blue-50); color: var(--slate-700); text-transform: capitalize; }
 .patient-status--paid, .patient-status--completed { background: #dcfce7; color: #166534; }
 .patient-status--issued, .patient-status--partially_paid { background: #fef9c3; color: #854d0e; }
@@ -4008,7 +4008,7 @@ a.staff-kpi:hover { border-color: #bcd2e0; box-shadow: 0 10px 22px rgba(12, 39, 
 .billing-summary__card { border: 1px solid var(--slate-200); border-radius: 14px; background: var(--white); padding: 1rem 1.15rem; box-shadow: 0 1px 4px rgba(10,39,66,.04); }
 .billing-summary__card span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--slate-500); font-weight: 700; }
 .billing-summary__card strong { display: block; margin-top: .3rem; font-size: 1.3rem; color: var(--navy-900); }
-.patient-table-wrap { border: 1px solid var(--slate-200); border-radius: 14px; overflow: hidden; }
+.patient-table-wrap { border: 1px solid var(--slate-200); border-radius: 14px; overflow-x: auto; overflow-y: hidden; }
 .patient-table th { background: var(--slate-50); }
 .patient-list-item { border-radius: 12px; transition: box-shadow .15s ease; }
 .patient-list-item:hover { box-shadow: 0 3px 10px rgba(10,39,66,.06); }
