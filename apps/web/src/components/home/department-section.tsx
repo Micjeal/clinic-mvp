@@ -35,7 +35,9 @@ function departmentBadge(name: string) {
 
 export function DepartmentSection({ departments }: { departments: Tables<"departments">[] }) {
   const highlighted = departments.slice(0, 6);
-  const showHelper = highlighted.length > 0 && highlighted.length < 6;
+  const pairMode = highlighted.length > 0 && highlighted.length <= 4;
+  const showHelper = highlighted.length > 0 && highlighted.length < 6 && (!pairMode || highlighted.length % 2 === 1);
+  const gridClass = pairMode ? "department-grid department-grid--pair" : "department-grid";
   return (
     <section className="section section--soft" aria-labelledby="departments-title">
       <div className="site-container">
@@ -44,7 +46,7 @@ export function DepartmentSection({ departments }: { departments: Tables<"depart
           <Link className="btn btn--secondary" href="/departments">View all departments <span aria-hidden="true">→</span></Link>
         </div>
         {highlighted.length ? (
-          <div className="department-grid">
+          <div className={gridClass}>
             {highlighted.map((department) => (
               <article className="department-card" key={department.id}>
                 <Link className="department-card__hit" href={`/departments/${department.id}`}>
