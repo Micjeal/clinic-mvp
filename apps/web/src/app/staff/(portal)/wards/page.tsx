@@ -56,7 +56,7 @@ export default async function WardsPage() {
             <div className="staff-ward-card__beds" aria-label={`${ward.name} bed status`}>
               {beds.length === 0 ? <p className="staff-table-empty">No beds configured yet.</p> : beds.map((bed) => <span className={`staff-status staff-ward-bed is-${bed.status} ${BED_TONE[bed.status] ?? ""}`} key={bed.id}><strong>{bed.bed_number}</strong><small>{bed.status.replaceAll("_", " ")}</small></span>)}
             </div>
-            {canManageWards ? <details className="staff-ward-card__add-bed"><summary>Add bed to {ward.name}</summary><BedForm wards={[{ id: ward.id, name: ward.name, ward_type: ward.ward_type, beds } as never]} /></details> : null}
+            {canManageWards ? <details className="staff-ward-card__add-bed"><summary><span>Add bed</span><span className="staff-ward-card__add-bed-hint">to {ward.name}</span></summary><div className="staff-ward-card__add-bed-body"><BedForm wardId={ward.id} /></div></details> : null}
           </article>;
         })}</div> : <div className="staff-empty staff-wards-empty"><h2>No wards configured</h2><p>{canManageWards ? "Create a ward above to start tracking inpatient capacity." : "Wards will appear here once they have been configured."}</p></div>}
       </section>

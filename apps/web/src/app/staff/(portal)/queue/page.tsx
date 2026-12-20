@@ -42,7 +42,7 @@ export default async function QueuePage({ searchParams }: { searchParams: Promis
       <input defaultValue={q ?? ""} name="q" placeholder="Search patient name or number…" />
       <button className="btn btn--compact" type="submit">Search</button>
     </SoftGetForm>
-    {term ? <p className="patient-directory__count" role="status">{visible.length} patient{visible.length === 1 ? "" : "s"} matching “{q?.trim()}” · <Link href="/staff/queue">Clear</Link></p> : null}
+    {term ? <p className="patient-directory__count" role="status">{visible.length} patient{visible.length === 1 ? "" : "s"} matching &ldquo;{q?.trim()}&rdquo; · <Link href="/staff/queue">Clear</Link></p> : null}
     <div className="staff-queue-board">
       {stages.map(([status, label, permission]) => {
         const group = visible

@@ -21,7 +21,7 @@ export function LogoUploadForm({ currentUrl, orgName }: { currentUrl: string | n
         )}
       </div>
       <div className="staff-logo-controls">
-        <label className="btn btn-secondary" htmlFor="org-logo-input">
+        <label className="btn btn--secondary" htmlFor="org-logo-input">
           {currentUrl ? "Replace logo" : "Upload logo"}
         </label>
         <input
@@ -44,7 +44,7 @@ export function LogoUploadForm({ currentUrl, orgName }: { currentUrl: string | n
           </button>
           {currentUrl ? (
             <button
-              className="btn btn-secondary"
+              className="btn btn--secondary"
               disabled={pending}
               name="remove_logo"
               type="submit"

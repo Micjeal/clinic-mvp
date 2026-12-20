@@ -80,16 +80,22 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Diagnoses</h2><span className="staff-table-sub">{timeline.diagnoses.length}</span></div>
           {timeline.diagnoses.length === 0 ? <p className="staff-table-empty">None recorded.</p> : (
-            <ul className="staff-simple-list">{timeline.diagnoses.map((d) => <li key={d.id}><span>{d.diagnosis_name}{d.diagnosis_code ? ` (${d.diagnosis_code})` : ""} - {d.diagnosis_type}{!d.patient_visible ? " | staff-only" : ""}</span><span>{new Date(d.created_at).toLocaleDateString()}</span></li>)}</ul>
+            <ul className="staff-simple-list staff-simple-list--rows">{timeline.diagnoses.map((d) => <li key={d.id}>
+              <div className="staff-simple-list__main"><strong>{d.diagnosis_name}{d.diagnosis_code ? <span className="staff-inline-muted"> ({d.diagnosis_code})</span> : ""}</strong><span className="staff-simple-list__meta">{d.diagnosis_type.replaceAll("_", " ")}{!d.patient_visible ? " · Staff-only" : ""}</span></div>
+              <span className="staff-simple-list__aside">{new Date(d.created_at).toLocaleDateString("en-UG", { dateStyle: "medium" })}</span>
+            </li>)}</ul>
           )}
         </section>
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Clinical notes</h2><span className="staff-table-sub">{timeline.notes.length}</span></div>
           {timeline.notes.length === 0 ? <p className="staff-table-empty">None recorded.</p> : (
-            <ul className="staff-simple-list">{timeline.notes.map((n) => {
+            <ul className="staff-simple-list staff-simple-list--rows">{timeline.notes.map((n) => {
               const author = n.profiles as { full_name?: string } | null;
               const text = clinicalNoteText(n);
-              return <li key={n.id}><span><strong>{n.note_type}</strong>{!n.patient_visible ? " | staff-only" : ""} - {text.slice(0, 160)}{text.length > 160 ? "..." : ""}</span><span>{author?.full_name ?? "Clinician"} | {new Date(n.created_at).toLocaleDateString()}</span></li>;
+              return <li key={n.id}>
+                <div className="staff-simple-list__main"><strong>{n.note_type.replaceAll("_", " ")}{!n.patient_visible ? <span className="staff-inline-muted"> · Staff-only</span> : ""}</strong><span className="staff-simple-list__meta">{text.slice(0, 180)}{text.length > 180 ? "..." : ""}</span></div>
+                <span className="staff-simple-list__aside">{author?.full_name ?? "Clinician"}<br />{new Date(n.created_at).toLocaleDateString("en-UG", { dateStyle: "medium" })}</span>
+              </li>;
             })}</ul>
           )}
         </section>
@@ -133,18 +139,19 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Prescriptions</h2><span className="staff-table-sub">{timeline.prescriptions.length}</span></div>
           {timeline.prescriptions.length === 0 ? <p className="staff-table-empty">None.</p> : (
-            <ul className="staff-simple-list">{timeline.prescriptions.map((rx) => {
+            <ul className="staff-simple-list staff-simple-list--rows">{timeline.prescriptions.map((rx) => {
               const items = (rx.prescription_items ?? []) as { medication_name?: string; dose?: string; frequency?: string }[];
-              return <li key={rx.id}><span>{rx.status} - {items.map((i) => i.medication_name).filter(Boolean).join(", ") || "Items"}</span><span>{new Date(rx.created_at).toLocaleDateString()}</span></li>;
+              const names = items.map((i) => i.medication_name).filter(Boolean).join(", ") || "Items";
+              return <li key={rx.id}><div className="staff-simple-list__main"><strong>{names}</strong><span className="staff-simple-list__meta">Status: {rx.status.replaceAll("_", " ")}</span></div><span className="staff-simple-list__aside">{new Date(rx.created_at).toLocaleDateString("en-UG", { dateStyle: "medium" })}</span></li>;
             })}</ul>
           )}
         </section>
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Admissions</h2><span className="staff-table-sub">{timeline.admissions.length}</span></div>
           {timeline.admissions.length === 0 ? <p className="staff-table-empty">None.</p> : (
-            <ul className="staff-simple-list">{timeline.admissions.map((a) => {
+            <ul className="staff-simple-list staff-simple-list--rows">{timeline.admissions.map((a) => {
               const ward = a.wards as { name?: string } | null;
-              return <li key={a.id}><span><Link className="staff-table-link" href={`/staff/wards/admissions/${a.id}`}>{a.admission_number}</Link> - {ward?.name ?? "Ward"} | {a.status}</span><span>{new Date(a.admitted_at).toLocaleDateString()}</span></li>;
+              return <li key={a.id}><div className="staff-simple-list__main"><strong><Link className="staff-table-link" href={`/staff/wards/admissions/${a.id}`}>{a.admission_number}</Link></strong><span className="staff-simple-list__meta">{ward?.name ?? "Ward"} · {a.status.replaceAll("_", " ")}</span></div><span className="staff-simple-list__aside">{new Date(a.admitted_at).toLocaleDateString("en-UG", { dateStyle: "medium" })}</span></li>;
             })}</ul>
           )}
         </section>
@@ -192,19 +199,19 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           <section className="staff-panel">
             <div className="staff-panel__header"><h2>Allergies</h2><PatientAllergyForm patientId={patient.id} /></div>
             {timeline.allergies.length === 0 && !patient.allergies_summary ? <p className="staff-table-empty">No allergies recorded.</p> : (
-              <ul className="staff-simple-list">
+              <ul className="staff-simple-list staff-simple-list--rows">
                 {timeline.allergies.map((a) => (
-                  <li key={a.id}><span><strong>{a.allergen}</strong> - {a.severity}{a.reaction ? ` · ${a.reaction}` : ""}</span><span>{new Date(a.created_at).toLocaleDateString()}</span></li>
+                  <li key={a.id}><div className="staff-simple-list__main"><strong>{a.allergen}</strong><span className="staff-simple-list__meta">{a.severity}{a.reaction ? ` · ${a.reaction}` : ""}</span></div><span className="staff-simple-list__aside">{new Date(a.created_at).toLocaleDateString("en-UG", { dateStyle: "medium" })}</span></li>
                 ))}
-                {patient.allergies_summary ? <li><span>{patient.allergies_summary}</span><span>Note</span></li> : null}
+                {patient.allergies_summary ? <li><div className="staff-simple-list__main"><strong>Summary note</strong><span className="staff-simple-list__meta">{patient.allergies_summary}</span></div><span className="staff-simple-list__aside">Note</span></li> : null}
               </ul>
             )}
           </section>
           <section className="staff-panel">
             <div className="staff-panel__header"><h2>Billing</h2><Link className="staff-table-link" href="/staff/billing">View billing</Link></div>
             {timeline.invoices.length === 0 ? <p className="staff-table-empty">No invoices.</p> : (
-              <ul className="staff-simple-list">{timeline.invoices.slice(0, 10).map((invoice) => (
-                <li key={invoice.id}><span>{invoice.invoice_number} - {invoice.status}</span><span>{Number(invoice.total).toLocaleString()} {invoice.currency_code} | {Number(invoice.balance).toLocaleString()} due</span></li>
+              <ul className="staff-simple-list staff-simple-list--rows">{timeline.invoices.slice(0, 10).map((invoice) => (
+                <li key={invoice.id}><div className="staff-simple-list__main"><strong>{invoice.invoice_number}</strong><span className="staff-simple-list__meta">{invoice.status.replaceAll("_", " ")} · {Number(invoice.total).toLocaleString()} {invoice.currency_code}</span></div><span className="staff-simple-list__aside">{Number(invoice.balance).toLocaleString()} due</span></li>
               ))}</ul>
             )}
           </section>

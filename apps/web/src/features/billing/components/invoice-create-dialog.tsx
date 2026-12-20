@@ -9,7 +9,7 @@ import { InvoiceWorkspaceDialog } from "@/features/billing/components/invoice-wo
 type Patient = { id: string; first_name: string; last_name: string; patient_number: string | null };
 type Facility = { id: string; name: string };
 
-export function InvoiceCreateDialog({ patients, facilities, triggerClassName = "btn btn-primary", children }: {
+export function InvoiceCreateDialog({ patients, facilities, triggerClassName = "btn", children }: {
   patients: Patient[];
   facilities: Facility[];
   triggerClassName?: string;
