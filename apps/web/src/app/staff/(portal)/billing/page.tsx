@@ -9,6 +9,8 @@ import { hasRolePermission } from "@/server/repositories/staff.repository";
 import { Permissions } from "@clinic/permissions";
 import { UnbilledCharges } from "@/features/billing/components/unbilled-charges";
 import { InvoiceCreateDialog } from "@/features/billing/components/invoice-create-dialog";
+import { InvoiceWorkspaceDialog } from "@/features/billing/components/invoice-workspace-dialog";
+import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 import { getBillingFormData } from "@/server/services/billing.service";
 import { SoftGetForm } from "@/components/forms/soft-get-form";
 import { AuthorizationError } from "@/server/errors";
@@ -93,8 +95,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
                 filteredInvoices.map((invoice) => {
                   const patient = invoice.patients as { id?: string; first_name?: string; last_name?: string; patient_number?: string } | null;
                   return <tr key={invoice.id}>
-                    <td><Link className="billing-invoice-number" href={`/staff/billing/${invoice.id}`}>{invoice.invoice_number}</Link></td>
-                    <td>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "-"}{patient?.patient_number ? <span className="staff-table-sub billing-patient-number">{patient.patient_number}</span> : null}</td>
+                    <td><InvoiceWorkspaceDialog invoiceId={invoice.id} triggerClassName="billing-invoice-number" triggerLabel={invoice.invoice_number} /></td>
+                    <td>{patient?.id ? <PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /> : patient ? `${patient.first_name} ${patient.last_name}` : "-"}{patient?.patient_number ? <span className="staff-table-sub billing-patient-number">{patient.patient_number}</span> : null}</td>
                     <td><span className={`staff-status staff-status--${invoice.status}`}>{STATUS_LABELS[invoice.status] ?? invoice.status}</span></td>
                     <td className="staff-col-amount">{Number(invoice.total).toLocaleString("en-UG")} {invoice.currency_code}</td>
                     <td className="staff-col-amount">{Number(invoice.balance) > 0 ? `${Number(invoice.balance).toLocaleString("en-UG")} ${invoice.currency_code}` : "—"}</td>

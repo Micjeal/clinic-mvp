@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeServerMessage } from "@/server/errors";
 import { logServerError } from "@/server/logging";
-import { createInventoryItem, recordStockMovement } from "@/server/services/inventory.service";
+import { createInventoryItem, getInventoryItem, recordStockMovement } from "@/server/services/inventory.service";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,6 +33,15 @@ export async function createInventoryItemAction(_prev: unknown, formData: FormDa
   } catch (error) {
     logServerError("inventory", "item-create-failed", error);
     return { error: safeServerMessage(error, "We couldn't create the item.") };
+  }
+}
+
+export async function getInventoryItemAction(itemId: string) {
+  try {
+    return await getInventoryItem(z.string().uuid().parse(itemId));
+  } catch (error) {
+    logServerError("inventory", "item-load-failed", error);
+    return { error: safeServerMessage(error, "We couldn't load this item.") };
   }
 }
 

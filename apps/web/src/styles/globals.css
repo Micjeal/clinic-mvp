@@ -4692,6 +4692,10 @@ img { max-width: 100%; }
 .lab-filter-tabs a.is-active span { background: rgba(255,255,255,.22); color: var(--white); }
 .lab-order-link { display: grid; gap: .15rem; }
 .lab-order-link small { font-size: .72rem; font-weight: 600; color: var(--teal-600); }
+.lab-patient-link { display: grid; gap: .15rem; color: var(--navy-950); text-decoration: none; }
+.lab-patient-link:hover strong { color: var(--teal-600); }
+.lab-patient-link strong { overflow: hidden; font-size: .8rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.lab-patient-link small { overflow: hidden; font-size: .68rem; font-weight: 500; color: var(--slate-600); text-overflow: ellipsis; white-space: nowrap; }
 .lab-order-progress { display: grid; gap: .3rem; min-width: 8.5rem; }
 .lab-order-progress__bar { display: block; height: .4rem; border-radius: 999px; background: var(--blue-100); overflow: hidden; }
 .lab-order-progress__bar i { display: block; height: 100%; border-radius: 999px; background: var(--teal-500); transition: width .3s; }
@@ -5904,7 +5908,7 @@ img { max-width: 100%; }
 .summary-activity-table td { border-bottom: 1px solid #eef2f4; padding: .65rem .55rem; color: #405567; font-size: .66rem; vertical-align: middle; }
 .summary-activity-table th:first-child, .summary-activity-table td:first-child { width: 2.5rem; padding-left: 1rem; }
 .summary-activity-table th input, .summary-activity-table td input { width: .85rem; height: .85rem; accent-color: var(--teal-600); }
-.summary-invoice-link { color: var(--navy-900); font-size: .65rem; font-weight: 720; text-decoration: none; }
+.summary-invoice-link { padding: 0; border: 0; background: none; color: var(--navy-900); font: inherit; font-size: .65rem; font-weight: 720; text-decoration: none; cursor: pointer; }
 .summary-invoice-link:hover { color: var(--teal-600); text-decoration: underline; }
 .summary-activity-name { min-width: 9rem; display: flex; align-items: center; gap: .5rem; }
 .summary-activity-icon { width: 1.8rem; height: 1.8rem; display: grid; place-items: center; flex: 0 0 auto; border-radius: 50%; background: #eaf5f4; color: #087f7a; }
@@ -5996,7 +6000,7 @@ img { max-width: 100%; }
 .billing-search input::placeholder { color: #8997a0; }
 .billing-status-filter select { max-width: 9rem; border: 0; outline: 0; background: transparent; color: #536879; font: inherit; font-size: .66rem; }
 .billing-clear-filter { color: var(--teal-600); font-size: .67rem; font-weight: 700; text-decoration: none; }
-.billing-invoice-number { color: var(--navy-900); font-size: .7rem; font-weight: 760; text-decoration: none; }
+.billing-invoice-number { padding: 0; border: 0; background: none; color: var(--navy-900); font: inherit; font-size: .7rem; font-weight: 760; text-decoration: none; cursor: pointer; }
 .billing-invoice-number:hover { color: var(--teal-600); text-decoration: underline; }
 .billing-patient-number { display: block; margin-top: .16rem; }
 .billing-invoice-table td:first-child { min-width: 8.5rem !important; }
@@ -6332,7 +6336,7 @@ img { max-width: 100%; }
   .mgmt-breakdown small { display: none; }
 }
 /* ===== Staff shell — Active Work panel ===== */
-.staff-aw-rail { position: fixed; z-index: 45; top: 50%; right: 0; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: .8rem .45rem; border: 1px solid #123a57; border-right: 0; border-radius: 12px 0 0 12px; background: linear-gradient(180deg, #0c3554 0%, #08263f 60%, #061e31 100%); color: #fff; cursor: pointer; box-shadow: -6px 0 18px rgba(7,28,47,.18); transition: padding .15s ease; }
+.staff-aw-rail { position: fixed; z-index: 43; top: 50%; right: 0; transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: .55rem; padding: .8rem .45rem; border: 1px solid #123a57; border-right: 0; border-radius: 12px 0 0 12px; background: linear-gradient(180deg, #0c3554 0%, #08263f 60%, #061e31 100%); color: #fff; cursor: pointer; box-shadow: -6px 0 18px rgba(7,28,47,.18); transition: padding .15s ease; }
 .staff-aw-rail:hover { padding-right: .65rem; }
 .staff-aw-rail__label { writing-mode: vertical-rl; transform: rotate(180deg); font-size: .62rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.75); }
 .staff-aw-rail__count { display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; padding: 0 .3rem; border-radius: 999px; background: #0D9488; color: #fff; font-size: .68rem; font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -6381,6 +6385,12 @@ img { max-width: 100%; }
 /* Push content aside on wide screens when panel is open */
 @media (min-width: 1500px) {
   .staff-shell.is-work-open .staff-content { padding-right: 23.5rem; transition: padding .24s ease; }
+}
+/* Below that width the panel is an overlay drawer — dim the page behind it. */
+.staff-aw-backdrop { display: none; }
+@media (max-width: 1499px) {
+  .staff-aw-backdrop { display: block; position: fixed; inset: 0; z-index: 44; border: 0; padding: 0; background: rgba(15, 23, 42, .38); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .staff-shell.is-work-open .staff-aw-backdrop { opacity: 1; pointer-events: auto; }
 }
 @media (max-width: 640px) {
   .staff-aw-panel { width: 100vw; border-left: 0; }
@@ -6750,3 +6760,127 @@ img { max-width: 100%; }
 .invoice-pay-option__value { margin-top: .35rem !important; font-size: 1rem !important; letter-spacing: .02em; }
 .invoice-pay-option__call { display: inline-block; margin-top: .4rem; color: var(--teal-600); font-size: .78rem; font-weight: 700; }
 .invoice-pay-note { color: var(--slate-600); font-size: .82rem; }
+
+
+/* ===== Workspace dialogs (finance / insurance / inventory) ===== */
+.workspace-dialog { width: min(780px, 100%); border-radius: 24px; border: 1px solid #dbe7ee; box-shadow: 0 32px 90px rgba(15, 23, 42, .22); }
+.workspace-dialog--wide { width: min(980px, 100%); }
+.workspace-dialog .invoice-dialog__header { padding: 1.35rem 1.6rem 1.1rem; background: linear-gradient(180deg, #fbfdff 0%, #fff 100%); }
+.workspace-dialog .invoice-dialog__body { padding: 1.35rem 1.6rem 1.6rem; background: #f7fafc; }
+.workspace-dialog__heading { min-width: 0; display: grid; gap: .15rem; }
+.workspace-dialog__heading .billing-section-eyebrow { margin: 0; font-size: .6rem; letter-spacing: .1em; }
+.workspace-dialog__heading h2 { margin: 0; font-size: 1.45rem; line-height: 1.15; letter-spacing: -.03em; color: #0b2239; }
+.workspace-dialog__heading p:last-child { margin: .2rem 0 0; color: #647a8a; font-size: .8rem; line-height: 1.5; }
+.workspace-dialog__header-side { display: flex; align-items: center; gap: .65rem; flex: 0 0 auto; }
+.workspace-dialog__state { display: grid; justify-items: center; gap: .75rem; padding: 2.4rem 1rem; color: #64748b; font-size: .82rem; text-align: center; }
+.workspace-dialog__state p { margin: 0; }
+.workspace-heading-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.workspace-link-trigger { padding: 0; border: 0; background: none; color: #0f766e; font: inherit; font-weight: 700; cursor: pointer; text-align: left; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.workspace-link-trigger:hover { color: #0a4f58; text-decoration: underline; }
+.workspace-link-trigger:focus-visible, .billing-invoice-number:focus-visible, .summary-invoice-link:focus-visible { outline: 2px solid #99d5cf; outline-offset: 3px; border-radius: 4px; }
+.workspace-link-trigger--strong { color: #12344d; font-size: .72rem; }
+.workspace-stack { display: grid; gap: 1rem; }
+.workspace-section { display: grid; gap: .75rem; padding: 1rem; border: 1px solid #e3ebf1; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(15,23,42,.03); }
+.workspace-section__head { display: flex; justify-content: space-between; align-items: baseline; gap: .75rem; flex-wrap: wrap; }
+.workspace-section__head h3 { margin: 0; color: #102a43; font-size: .88rem; letter-spacing: -.01em; }
+.workspace-section__head > span { color: #6a7f8f; font-size: .68rem; }
+.workspace-figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; }
+.workspace-figures > div { display: grid; gap: .3rem; border: 1px solid #dce8ee; border-radius: 16px; padding: .9rem 1rem; background: linear-gradient(180deg,#fff,#f8fbfc); box-shadow: 0 1px 2px rgba(15,23,42,.03); }
+.workspace-figures span { color: #6a7f8f; font-size: .6rem; font-weight: 780; letter-spacing: .06em; text-transform: uppercase; }
+.workspace-figures strong { color: #0f2238; font-size: 1.08rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; line-height: 1.2; }
+.workspace-figures .is-due { border-color: #f2d7b8; background: linear-gradient(180deg,#fffaf4,#fff4e8); }
+.workspace-figures .is-due strong { color: #b45a0f; }
+.workspace-figures .is-settled { border-color: #cbe8da; background: linear-gradient(180deg,#f7fcfa,#eff9f4); }
+.workspace-figures .is-settled strong { color: #0f7a5a; }
+.workspace-pay-panel { display: grid; gap: .9rem; border: 1px solid #bfe0da; border-radius: 18px; padding: 1.1rem; background: linear-gradient(135deg, #f2faf8 0%, #ffffff 60%); box-shadow: 0 6px 18px rgba(15,118,110,.06); }
+.workspace-pay-panel__head { display: flex; justify-content: space-between; gap: 1rem; align-items: flex-start; flex-wrap: wrap; }
+.workspace-pay-panel__head h3 { margin: .1rem 0 .25rem; color: #0f2238; font-size: 1.05rem; letter-spacing: -.01em; }
+.workspace-pay-panel__head p:last-child { margin: 0; color: #5f7586; font-size: .76rem; line-height: 1.55; max-width: 40rem; }
+.workspace-pay-panel__amount { display: inline-flex; align-items: center; border: 1px solid #cde5df; border-radius: 999px; padding: .45rem .8rem; background: #fff; color: #0f766e; font-size: .95rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.workspace-pay-form { display: grid; grid-template-columns: minmax(9rem, 1fr) minmax(9rem, 1fr) auto; gap: .75rem; align-items: end; }
+.workspace-pay-form label { display: grid; gap: .32rem; color: #4f6576; font-size: .66rem; font-weight: 750; }
+.workspace-pay-form input, .workspace-pay-form select { min-height: 2.75rem; width: 100%; border: 1px solid #c9d8e3; border-radius: 12px; padding: .55rem .75rem; background: #fff; color: #102a43; font: inherit; font-size: .8rem; transition: border-color .15s ease, box-shadow .15s ease; }
+.workspace-pay-form input:focus, .workspace-pay-form select:focus { outline: none; border-color: #5bb7ad; box-shadow: 0 0 0 4px rgba(15,118,110,.08); }
+.workspace-pay-form .btn, .workspace-actions-row .btn, .workspace-dialog .btn { min-height: 2.75rem; border-radius: 12px; padding-inline: 1rem; font-size: .76rem; font-weight: 750; letter-spacing: -.005em; box-shadow: none; }
+.workspace-dialog .btn:hover { transform: translateY(-1px); }
+.workspace-dialog .btn--secondary { border: 1px solid #ccdbe5; background: #fff; color: #264258; }
+.workspace-dialog .btn--secondary:hover { background: #f7fafc; border-color: #b7ccd9; }
+.workspace-pay-panel__footer { display: flex; flex-wrap: wrap; gap: .65rem; align-items: center; }
+.workspace-view-bar { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; margin-bottom: .1rem; }
+.workspace-tabs { display: inline-flex; gap: .3rem; padding: .3rem; border: 1px solid #d9e6ee; border-radius: 14px; background: #eef4f7; }
+.workspace-tabs button { border: 0; border-radius: 10px; padding: .6rem .95rem; background: transparent; color: #5d7182; font: inherit; font-size: .73rem; font-weight: 750; cursor: pointer; transition: all .15s ease; }
+.workspace-tabs button:hover { color: #18344a; }
+.workspace-tabs button.is-active { background: #fff; color: #102a43; box-shadow: 0 2px 8px rgba(15,23,42,.08); }
+.workspace-status { display: inline-flex; align-items: center; gap: .3rem; border-radius: 999px; padding: .32rem .7rem; font-size: .61rem; font-weight: 780; letter-spacing: .01em; text-transform: capitalize; white-space: nowrap; border: 1px solid transparent; }
+.workspace-status--paid, .workspace-status--completed, .workspace-status--active { background: #e8f7f1; color: #0c7a5a; border-color: #cdeade; }
+.workspace-status--issued, .workspace-status--partially_paid, .workspace-status--approved, .workspace-status--under_review, .workspace-status--pending, .workspace-status--refunded { background: #fff6e8; color: #a45f0d; border-color: #f3deb9; }
+.workspace-status--draft, .workspace-status--submitted { background: #edf3f7; color: #456174; border-color: #d8e5ee; }
+.workspace-status--void, .workspace-status--denied, .workspace-status--failed { background: #fdeeee; color: #b04343; border-color: #f4d4d4; }
+.workspace-payment-list { list-style: none; display: grid; gap: .6rem; margin: 0; padding: 0; }
+.workspace-payment-list li { display: flex; justify-content: space-between; align-items: center; gap: .85rem; flex-wrap: wrap; border: 1px solid #e1eaf0; border-radius: 14px; padding: .85rem .95rem; background: #fbfdfe; }
+.workspace-payment-list__main { min-width: 0; display: grid; gap: .2rem; }
+.workspace-payment-list__main strong { color: #102a43; font-size: .8rem; }
+.workspace-payment-list__main span, .workspace-payment-list__main small { color: #698091; font-size: .67rem; line-height: 1.45; }
+.workspace-payment-list__side { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+.workspace-table-wrap { overflow-x: auto; border: 1px solid #dfe9ef; border-radius: 14px; background: #fff; }
+.workspace-table { width: 100%; border-collapse: collapse; font-size: .73rem; }
+.workspace-table th { padding: .7rem .8rem; background: #f5f9fb; color: #607789; font-size: .6rem; font-weight: 780; letter-spacing: .05em; text-align: left; text-transform: uppercase; white-space: nowrap; border-bottom: 1px solid #e3ebf1; }
+.workspace-table td { padding: .72rem .8rem; border-top: 1px solid #edf2f6; color: #20384d; vertical-align: top; }
+.workspace-table .is-amount { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.workspace-totals { display: grid; gap: .4rem; margin: 0; padding: .2rem .1rem 0; }
+.workspace-totals > div { display: flex; justify-content: space-between; gap: 1rem; font-size: .74rem; color: #5c7283; }
+.workspace-totals dt { margin: 0; }
+.workspace-totals dd { margin: 0; font-weight: 700; color: #20384d; font-variant-numeric: tabular-nums; }
+.workspace-totals .is-total { margin-top: .3rem; padding-top: .6rem; border-top: 1px solid #dbe7ee; color: #102a43; font-weight: 800; }
+.workspace-totals .is-total dd { color: #102a43; font-size: .92rem; }
+.workspace-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .7rem .85rem; margin: 0; }
+.workspace-detail-grid > div { min-width: 0; border: 1px solid #e6edf2; border-radius: 12px; padding: .7rem .8rem; background: #f9fbfd; }
+.workspace-detail-grid dt { color: #728596; font-size: .58rem; font-weight: 780; letter-spacing: .06em; text-transform: uppercase; }
+.workspace-detail-grid dd { margin: .22rem 0 0; color: #18344a; font-size: .76rem; line-height: 1.5; overflow-wrap: anywhere; }
+.workspace-patient-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .75rem; border: 1px solid #dfe9ef; border-radius: 16px; padding: .9rem 1rem; background: #fff; }
+.workspace-patient-strip > div { min-width: 0; display: grid; gap: .2rem; align-content: start; }
+.workspace-patient-strip span { color: #728596; font-size: .58rem; font-weight: 780; letter-spacing: .06em; text-transform: uppercase; }
+.workspace-patient-strip strong { display: inline-flex; align-items: center; gap: .3rem; color: #18344a; font-size: .74rem; overflow-wrap: anywhere; }
+.workspace-patient-strip strong svg { width: .8rem; height: .8rem; color: #6b8293; }
+.workspace-patient-strip small { color: #698091; font-size: .63rem; }
+.workspace-paid-banner { display: flex; align-items: center; gap: .8rem; border: 1px solid #cde7d9; border-radius: 16px; padding: .9rem 1rem; background: linear-gradient(180deg,#f4fbf7,#edf8f2); color: #0d6b53; }
+.workspace-paid-banner > svg { width: 1.35rem; height: 1.35rem; flex: 0 0 auto; }
+.workspace-paid-banner > div { display: grid; gap: .15rem; flex: 1; min-width: 0; }
+.workspace-paid-banner strong { font-size: .82rem; color: #0f6a54; }
+.workspace-paid-banner span { font-size: .7rem; color: #4a7d70; }
+.workspace-actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem; }
+.workspace-hint { margin: 0; color: #698091; font-size: .71rem; line-height: 1.55; }
+.workspace-empty { margin: 0; color: #7d8f9d; font-size: .74rem; line-height: 1.5; }
+.workspace-message { margin: 0; border-radius: 12px; padding: .75rem .9rem; font-size: .74rem; font-weight: 650; line-height: 1.5; }
+.workspace-message--success { border: 1px solid #cce8db; background: #f2faf6; color: #0f6f57; }
+.workspace-message--error { border: 1px solid #f1d1d1; background: #fdf5f5; color: #b04646; }
+.workspace-directory-form { margin-bottom: .25rem; }
+.workspace-process-form { margin-top: .75rem; padding-top: .9rem; border-top: 1px solid #d9e8e6; }
+.workspace-receipt { display: grid; gap: .9rem; background: #fff; border: 1px solid #e3ebf1; border-radius: 16px; padding: 1rem; }
+.workspace-receipt__actions { display: flex; justify-content: flex-end; }
+.workspace-receipt__header { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; border-bottom: 1px solid #e5edf2; padding-bottom: .9rem; }
+.workspace-receipt__header h2 { margin: 0; color: #102a43; font-size: 1.05rem; }
+.workspace-receipt__header p { margin: .25rem 0 0; color: #647a8a; font-size: .72rem; }
+.workspace-receipt__meta { text-align: right; }
+.workspace-receipt__meta > span { color: #728596; font-size: .58rem; font-weight: 780; letter-spacing: .08em; text-transform: uppercase; }
+.workspace-receipt__meta h3 { margin: .2rem 0; color: #102a43; font-size: 1rem; }
+.workspace-receipt__patient span { display: block; color: #728596; font-size: .58rem; font-weight: 780; letter-spacing: .08em; text-transform: uppercase; }
+.workspace-receipt__patient strong { color: #18344a; font-size: .84rem; }
+.workspace-receipt__patient p { margin: .2rem 0 0; color: #647a8a; font-size: .72rem; }
+.workspace-receipt__payments { display: grid; gap: .6rem; }
+.workspace-receipt__payments h3 { margin: 0; color: #102a43; font-size: .84rem; }
+.workspace-receipt__footer { margin: .25rem 0 0; border-top: 1px solid #e5edf2; padding-top: .8rem; color: #647a8a; font-size: .72rem; line-height: 1.55; }
+@media (max-width: 720px) {
+  .workspace-figures, .workspace-pay-form, .workspace-detail-grid, .workspace-patient-strip { grid-template-columns: 1fr; }
+  .workspace-receipt__meta { text-align: left; }
+  .workspace-dialog .invoice-dialog__header, .workspace-dialog .invoice-dialog__body { padding-inline: 1rem; }
+}
+@media print {
+  body * { visibility: hidden !important; }
+  .workspace-receipt, .workspace-receipt * { visibility: visible !important; }
+  .workspace-receipt { position: absolute; inset: 0 auto auto 0; width: 100%; padding: 0; border: 0; }
+  .receipt-print-button { display: none !important; }
+  .invoice-dialog-backdrop { position: absolute !important; overflow: visible !important; padding: 0 !important; background: #fff !important; }
+  .invoice-dialog, .invoice-dialog__body { position: static !important; display: block !important; width: 100% !important; max-height: none !important; overflow: visible !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; }
+  .invoice-dialog__header { display: none !important; }
+}

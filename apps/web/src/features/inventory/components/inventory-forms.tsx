@@ -25,7 +25,7 @@ export function InventoryItemForm({ facilities }: { facilities: Facility[] }) {
       <label>Reorder level<input min="0" name="reorder_level" step="0.001" type="number" /></label>
       <label>Cost price<input min="0" name="cost_price" step="0.01" type="number" /></label>
       <label>Selling price<input min="0" name="selling_price" step="0.01" type="number" /></label>
-      <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Adding…" : "Add item"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
+      <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Adding..." : "Add item"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
     </form>
   );
 }
@@ -48,7 +48,7 @@ export function EssentialCatalogLoader({ facilities }: { facilities: Facility[] 
           {facilities.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
         </select>
       </div>
-      <button className="btn btn--secondary" disabled={pending || !facilityId} type="submit">{pending ? "Loading…" : "Load essential hospital catalog"}</button>
+      <button className="btn btn--secondary" disabled={pending || !facilityId} type="submit">{pending ? "Loading..." : "Load essential hospital catalog"}</button>
       {message ? <span className="staff-table-empty">{message}</span> : null}
     </form>
   );
@@ -76,7 +76,7 @@ export function MovementForm({ item }: { item: Item }) {
       <label>Batch<input name="batch_number" /></label>
       <label>Expiry<input name="expiry_date" type="date" /></label>
       <label className="staff-form-grid__wide">Notes<input name="notes" /></label>
-      <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Recording…" : "Record movement"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
+      <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Recording..." : "Record movement"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
     </form>
   );
 }

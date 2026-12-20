@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { autoInvoicePendingCharges } from "@/server/services/auto-invoicing.service";
+import { reconcilePendingMomoPayments } from "@/server/services/momo.service";
 import { logServerError } from "@/server/logging";
 
 export const dynamic = "force-dynamic";
@@ -19,8 +20,15 @@ export async function GET(request: Request) {
   }
 
   try {
+    let mobileMoney: Awaited<ReturnType<typeof reconcilePendingMomoPayments>> | { error: string } | null = null;
+    try {
+      mobileMoney = await reconcilePendingMomoPayments();
+    } catch (momoError) {
+      logServerError("momo", "cron-reconcile-failed", momoError);
+      mobileMoney = { error: "Mobile money reconciliation failed." };
+    }
     const result = await autoInvoicePendingCharges();
-    return NextResponse.json(result);
+    return NextResponse.json({ ...result, mobileMoney });
   } catch (error) {
     logServerError("auto-invoicing", "cron-failed", error);
     return NextResponse.json({ error: "Auto-invoicing failed." }, { status: 500 });

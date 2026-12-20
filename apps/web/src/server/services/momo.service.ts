@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { logServerError } from "@/server/logging";
 
 type UntypedClient = import("@supabase/supabase-js").SupabaseClient;
 
@@ -119,49 +120,121 @@ export async function getMomoPaymentStatus(referenceId: string): Promise<MomoTra
  * Records a confirmed MoMo payment against the invoice: inserts a payments
  * row and recomputes the invoice balance — mirrors recordBillingPayment but
  * for the patient-initiated gateway flow (received_by stays null).
+ * The pending row is claimed atomically first so a browser poll and the cron
+ * reconciler can never settle the same payment twice.
  */
 export async function settleMomoPayment(momoPaymentId: string) {
   const admin = createAdminClient() as unknown as UntypedClient;
-  const { data: momo } = await admin
+  const now = new Date().toISOString();
+  const { data: claimed, error: claimError } = await admin
     .from("mobile_money_payments")
-    .select("id,organization_id,invoice_id,patient_id,amount,currency_code,status,payment_id,reference_id")
+    .update({ status: "successful", updated_at: now })
     .eq("id", momoPaymentId)
+    .eq("status", "pending")
+    .is("payment_id", null)
+    .select("id,organization_id,invoice_id,patient_id,amount,currency_code,reference_id")
     .maybeSingle();
-  if (!momo || momo.status !== "pending" || momo.payment_id) return { settled: false };
+  if (claimError) throw claimError;
+  if (!claimed) return { settled: false };
 
-  const { data: invoice } = await admin
+  const fail = async (reason: string) => {
+    await admin.from("mobile_money_payments")
+      .update({ status: "failed", failure_reason: reason, updated_at: new Date().toISOString() })
+      .eq("id", claimed.id);
+    return { settled: false };
+  };
+
+  const { data: invoice, error: invoiceReadError } = await admin
     .from("invoices")
     .select("id,facility_id,patient_id,balance,status")
-    .eq("id", momo.invoice_id)
+    .eq("id", claimed.invoice_id)
     .maybeSingle();
-  if (!invoice || invoice.status === "void" || invoice.status === "draft" || invoice.status === "refunded") return { settled: false };
-
-  const amount = Number(momo.amount);
-  const newBalance = Math.round((Number(invoice.balance) - amount) * 100) / 100;
-  if (newBalance < -0.005) {
-    await admin.from("mobile_money_payments").update({ status: "failed", failure_reason: "Amount exceeds invoice balance", updated_at: new Date().toISOString() }).eq("id", momo.id);
-    return { settled: false };
+  if (invoiceReadError) {
+    await fail("Invoice lookup failed");
+    throw invoiceReadError;
+  }
+  if (!invoice || invoice.status === "void" || invoice.status === "draft" || invoice.status === "refunded") {
+    return fail("Invoice can no longer accept payment");
   }
 
+  const amount = Number(claimed.amount);
+  const newBalance = Math.round((Number(invoice.balance) - amount) * 100) / 100;
+  if (newBalance < -0.005) return fail("Amount exceeds invoice balance");
+
   const { data: payment, error: paymentError } = await admin.from("payments").insert({
-    organization_id: momo.organization_id,
+    organization_id: claimed.organization_id,
     facility_id: invoice.facility_id,
-    invoice_id: momo.invoice_id,
-    patient_id: momo.patient_id,
+    invoice_id: claimed.invoice_id,
+    patient_id: claimed.patient_id,
     amount,
-    currency_code: momo.currency_code,
+    currency_code: claimed.currency_code,
     payment_method: "mobile_money",
     provider: "mtn_momo",
-    external_reference: momo.reference_id,
+    external_reference: claimed.reference_id,
     status: "completed",
     received_by: null,
   }).select("id").single();
-  if (paymentError) throw paymentError;
+  if (paymentError || !payment) {
+    await fail("Payment could not be recorded");
+    throw paymentError ?? new Error("Payment insert failed");
+  }
 
   const status = newBalance <= 0.005 ? "paid" : "partially_paid";
-  await admin.from("invoices").update({ balance: Math.max(0, newBalance), status }).eq("id", momo.invoice_id);
-  await admin.from("mobile_money_payments").update({ status: "successful", payment_id: payment.id, updated_at: new Date().toISOString() }).eq("id", momo.id);
+  const { error: invoiceError } = await admin.from("invoices")
+    .update({ balance: Math.max(0, newBalance), status })
+    .eq("id", claimed.invoice_id);
+  if (invoiceError) {
+    await admin.from("payments").delete().eq("id", payment.id);
+    await fail("Invoice update failed");
+    throw invoiceError;
+  }
+  await admin.from("mobile_money_payments")
+    .update({ payment_id: payment.id, updated_at: new Date().toISOString() })
+    .eq("id", claimed.id);
   return { settled: true };
+}
+
+/**
+ * Reconciles pending MoMo requests whose browser poll was abandoned or timed
+ * out. Called by the scheduled cron route. Skips attempts younger than 60s so
+ * patients have time to approve the prompt first.
+ */
+export async function reconcilePendingMomoPayments(organizationId?: string) {
+  if (!isMomoConfigured()) return { enabled: false, checked: 0, settled: 0, failed: 0 };
+  const admin = createAdminClient() as unknown as UntypedClient;
+  let query = admin
+    .from("mobile_money_payments")
+    .select("id,reference_id,created_at")
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(50);
+  if (organizationId) query = query.eq("organization_id", organizationId);
+  const { data: pending, error } = await query;
+  if (error) throw error;
+
+  let checked = 0;
+  let settled = 0;
+  let failed = 0;
+  const now = Date.now();
+  for (const row of pending ?? []) {
+    if (now - new Date(row.created_at).getTime() < 60_000) continue;
+    checked += 1;
+    try {
+      const remote = await getMomoPaymentStatus(row.reference_id);
+      const normalized = String(remote.status).toUpperCase();
+      if (normalized === "SUCCESSFUL") {
+        const result = await settleMomoPayment(row.id);
+        if (result.settled) settled += 1;
+        else failed += 1;
+      } else if (normalized === "FAILED" || normalized === "EXPIRED" || normalized === "REJECTED") {
+        await markMomoPaymentFailed(row.id, remote.reason ?? normalized);
+        failed += 1;
+      }
+    } catch (reconcileError) {
+      logServerError("momo", "reconcile-row-failed", reconcileError, { paymentId: row.id });
+    }
+  }
+  return { enabled: true, checked, settled, failed };
 }
 
 export async function markMomoPaymentFailed(momoPaymentId: string, reason: string) {

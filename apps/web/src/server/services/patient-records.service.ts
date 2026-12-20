@@ -2,6 +2,7 @@ import "server-only";
 import { Permissions } from "@clinic/permissions";
 import { NotFoundError } from "@/server/errors";
 import { requirePermission } from "@/server/permissions/require-permission";
+import { hasRolePermission } from "@/server/repositories/staff.repository";
 import { createClient } from "@/lib/supabase/server";
 
 const untyped = async () => (await createClient()) as unknown as import("@supabase/supabase-js").SupabaseClient;
@@ -18,6 +19,90 @@ export async function listPatients(search?: string) {
   const { data, error } = await query;
   if (error) throw error;
   return data ?? [];
+}
+
+export type PatientBrief = {
+  patient: {
+    id: string;
+    patient_number: string | null;
+    first_name: string | null;
+    last_name: string | null;
+    phone: string | null;
+    email: string | null;
+    date_of_birth: string | null;
+    sex: string | null;
+    blood_group: string | null;
+    address_line: string | null;
+    city: string | null;
+    district: string | null;
+    is_active: boolean | null;
+  };
+  policies: {
+    id: string;
+    policy_number: string;
+    member_number: string | null;
+    coverage_percent: number | null;
+    valid_from: string | null;
+    valid_to: string | null;
+    status: string;
+    insurance_schemes: { name?: string | null; scheme_type?: string | null; coverage_percent?: number | null } | null;
+  }[];
+  invoices: {
+    id: string;
+    invoice_number: string;
+    status: string;
+    total: number;
+    balance: number;
+    currency_code: string;
+    created_at: string;
+  }[];
+  outstanding: number;
+  canViewRecord: boolean;
+};
+
+/** Small patient snapshot shown inside finance/insurance dialogs instead of navigating away. */
+export async function getPatientBrief(id: string): Promise<PatientBrief> {
+  const staff = await requirePermission(Permissions.PATIENT_READ);
+  const orgId = staff.membership.organization_id;
+  const supabase = await untyped();
+  const { data: patient, error } = await supabase
+    .from("patients")
+    .select("id,patient_number,first_name,last_name,phone,email,date_of_birth,sex,blood_group,address_line,city,district,is_active")
+    .eq("id", id)
+    .eq("organization_id", orgId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!patient) throw new NotFoundError("Patient not found");
+  const [policiesResult, invoicesResult, canViewRecord] = await Promise.all([
+    supabase
+      .from("patient_insurance_policies")
+      .select("id,policy_number,member_number,coverage_percent,valid_from,valid_to,status,insurance_schemes(name,scheme_type,coverage_percent)")
+      .eq("patient_id", id)
+      .eq("organization_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(10),
+    supabase
+      .from("invoices")
+      .select("id,invoice_number,status,total,balance,currency_code,created_at")
+      .eq("patient_id", id)
+      .eq("organization_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(200),
+    hasRolePermission(staff.membership.role_id, Permissions.PATIENT_READ).catch(() => false),
+  ]);
+  if (policiesResult.error) throw policiesResult.error;
+  if (invoicesResult.error) throw invoicesResult.error;
+  const invoices = (invoicesResult.data ?? []) as PatientBrief["invoices"];
+  const outstanding = invoices
+    .filter((invoice) => invoice.status !== "void" && invoice.status !== "refunded" && Number(invoice.balance) > 0)
+    .reduce((sum, invoice) => sum + Number(invoice.balance), 0);
+  return {
+    patient: patient as PatientBrief["patient"],
+    policies: (policiesResult.data ?? []) as unknown as PatientBrief["policies"],
+    invoices: invoices.slice(0, 10),
+    outstanding,
+    canViewRecord,
+  };
 }
 
 export async function getPatientRecord(id: string) {

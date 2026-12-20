@@ -14,8 +14,11 @@ import {
 } from "@/lib/lab-workflow";
 import Link from "next/link";
 import { FlaskConical, Search } from "lucide-react";
+import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 import { SoftGetForm } from "@/components/forms/soft-get-form";
 import { patientMeta } from "@/lib/patient-meta";
+import { getStaffPortalContext } from "@/server/services/staff-portal.service";
+import { Permissions } from "@clinic/permissions";
 
 export const metadata = { title: "Laboratory" };
 
@@ -105,6 +108,8 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
   const activeCount = counts.active;
   const statCount = counts.stat;
   const releaseCount = counts.release;
+  const portal = await getStaffPortalContext();
+  const canOrder = portal.permissions.includes(Permissions.LAB_ORDER);
 
   return (
     <div className="staff-page lab-worklist-page">
@@ -117,7 +122,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
         </div>
         <div className="staff-page-heading__actions lab-order-heading__buttons">
           <Link className="btn btn--secondary" href="/staff/lab/tests">Test catalog</Link>
-          <Link className="btn" href="/staff/lab/orders/new">New order</Link>
+          {canOrder ? <Link className="btn" href="/staff/lab/orders/new">New order</Link> : null}
         </div>
       </div>
 
@@ -160,7 +165,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
                           <small>Open order →</small>
                         </Link>
                       </td>
-                      <td>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}<span className="staff-table-sub">{[patient.patient_number, patientMeta(patient)].filter(Boolean).join(" · ")}</span></Link> : patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
+                      <td>{patient?.id ? <div className="lab-patient-link"><PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /><small>{[patient.patient_number, patientMeta(patient)].filter(Boolean).join(" · ")}</small></div> : patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
                       <td><span className={`lab-order-meta__chip lab-order-meta__chip--${order.priority}`}>{LAB_PRIORITY_LABEL[order.priority] ?? order.priority}</span></td>
                       <td>
                         <div className="lab-order-progress">
@@ -190,7 +195,7 @@ export default async function LabPage({ searchParams }: { searchParams: Promise<
                     </div>
                     <span className={`lab-order-meta__chip lab-order-meta__chip--${order.priority}`}>{LAB_PRIORITY_LABEL[order.priority] ?? order.priority}</span>
                   </header>
-                  <h2>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2>
+                  <h2>{patient?.id ? <PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2>
                   <p className="lab-order-card__meta">{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" · ") || "Patient number unavailable"}</p>
                   <div className="lab-order-progress">
                     <span className="lab-order-progress__bar" aria-hidden="true"><i style={{ width: `${progress.percent}%` }} /></span>

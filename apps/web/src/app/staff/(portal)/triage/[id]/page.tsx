@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Activity, ClipboardList, FlaskConical, ScanLine, UserRound } from "lucide-react";
+import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 import { getVisitQueueEntry } from "@/server/services/reception.service";
 import { StartTriageButton } from "@/features/staff/components/triage-actions";
 import { TriageVitalsForm } from "@/features/staff/components/triage-vitals-form";
@@ -95,7 +96,7 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
   const canAdmit = portal.permissions.includes(Permissions.ADMISSION_MANAGE);
 
   return <div className="staff-page clinic-visit-page">
-    <div className="staff-breadcrumb"><Link href="/staff/queue">&larr; Patient queue</Link><span> · </span><Link href={`/staff/patients/${patient.id}`}>Full patient record</Link></div>
+    <div className="staff-breadcrumb"><Link href="/staff/queue">&larr; Patient queue</Link><span> · </span><PatientQuickViewDialog className="workspace-link-trigger" name="Patient details" patientId={patient.id} /></div>
     <StaffPageHeader eyebrow="Active clinic visit" title={`${patient.first_name} ${patient.last_name}`} description={`${patient.patient_number} · ${entry.departments?.name ?? "Department unavailable"}`} context={<div className="staff-page-heading__actions"><span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span><span className="staff-stage-label">{currentStage}</span>{entry.status === "with_clinician" ? <EncounterVitalsForm encounterId={encounterId} queueId={entry.id} /> : null}</div>} />
 
     <section aria-label="Patient and visit overview" className="clinic-visit-overview">
@@ -228,7 +229,7 @@ export default async function TriageDetailPage({ params }: { params: Promise<{ i
       </main>
 
       <aside className="clinic-visit-workspace__rail">
-        <section className="staff-panel clinic-visit-patient-card"><div className="clinic-visit-rail-heading"><UserRound aria-hidden="true" /><h2>Patient details</h2></div><dl><div><dt>Patient number</dt><dd>{patient.patient_number}</dd></div><div><dt>Date of birth</dt><dd>{patient.date_of_birth ? new Date(`${patient.date_of_birth}T00:00:00`).toLocaleDateString("en-UG", { dateStyle: "medium" }) : "Not recorded"}</dd></div><div><dt>Sex</dt><dd>{patient.sex || "Not recorded"}</dd></div><div><dt>Visit type</dt><dd>{visitType}</dd></div><div><dt>Service</dt><dd>{entry.encounters.service_id ? "Assigned service" : "Not specified"}</dd></div></dl><Link className="clinic-visit-patient-link" href={`/staff/patients/${patient.id}`}>Open patient record <span aria-hidden="true">→</span></Link></section>
+        <section className="staff-panel clinic-visit-patient-card"><div className="clinic-visit-rail-heading"><UserRound aria-hidden="true" /><h2>Patient details</h2></div><dl><div><dt>Patient number</dt><dd>{patient.patient_number}</dd></div><div><dt>Date of birth</dt><dd>{patient.date_of_birth ? new Date(`${patient.date_of_birth}T00:00:00`).toLocaleDateString("en-UG", { dateStyle: "medium" }) : "Not recorded"}</dd></div><div><dt>Sex</dt><dd>{patient.sex || "Not recorded"}</dd></div><div><dt>Visit type</dt><dd>{visitType}</dd></div><div><dt>Service</dt><dd>{entry.encounters.service_id ? "Assigned service" : "Not specified"}</dd></div></dl><PatientQuickViewDialog className="clinic-visit-patient-link workspace-link-trigger" name="Open patient details" patientId={patient.id} /></section>
         <section className="staff-panel clinic-visit-progress"><div className="clinic-visit-rail-heading"><ClipboardList aria-hidden="true" /><h2>Visit progress</h2></div><ol>{[
           ["Check-in", true],
           ["Triage", ["waiting_clinician", "with_clinician", "completed"].includes(entry.status)],

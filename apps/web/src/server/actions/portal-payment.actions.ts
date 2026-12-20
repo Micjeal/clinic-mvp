@@ -14,6 +14,7 @@ import {
   settleMomoPayment,
 } from "@/server/services/momo.service";
 import { logServerError } from "@/server/logging";
+import { DEFAULT_ORGANIZATION_SETTINGS, findOrganizationSettingsAdmin } from "@/server/repositories/settings.repository";
 
 async function patientInvoice(invoiceId: string, patientId: string) {
   const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
@@ -36,6 +37,10 @@ export async function initiateMomoPaymentAction(input: { invoiceId: string; phon
     if (!isMomoConfigured()) return { error: "Mobile money payments are not enabled yet." };
     const { patient } = await requirePatient();
     const invoice = await patientInvoice(input.invoiceId, patient.id);
+    const settings = { ...DEFAULT_ORGANIZATION_SETTINGS, ...(await findOrganizationSettingsAdmin(invoice.organization_id).catch(() => null) ?? {}) };
+    if ((settings.disabled_payment_methods ?? []).includes("mobile_money")) {
+      return { error: "Mobile money payments are turned off for this clinic." };
+    }
     const phone = normalizeMoMoPhone(input.phone || patient.phone || "");
     if (!phone) return { error: "Enter a valid MTN mobile money number (e.g. 0772 123456)." };
 
@@ -92,6 +97,11 @@ export async function checkMomoPaymentStatusAction(referenceId: string) {
     if (normalized === "SUCCESSFUL") {
       const { settled } = await settleMomoPayment(momo.id);
       if (settled) {
+        revalidatePath("/portal/billing");
+        return { status: "successful" };
+      }
+      const latest = await getMomoPaymentByReference(referenceId, patient.id);
+      if (latest?.status === "successful") {
         revalidatePath("/portal/billing");
         return { status: "successful" };
       }

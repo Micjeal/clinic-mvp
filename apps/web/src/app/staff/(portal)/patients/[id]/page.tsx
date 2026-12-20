@@ -144,7 +144,7 @@ export default async function PatientRecordPage({ params }: { params: Promise<{ 
           {timeline.admissions.length === 0 ? <p className="staff-table-empty">None.</p> : (
             <ul className="staff-simple-list">{timeline.admissions.map((a) => {
               const ward = a.wards as { name?: string } | null;
-              return <li key={a.id}><span>{a.admission_number} - {ward?.name ?? "Ward"} | {a.status}</span><span>{new Date(a.admitted_at).toLocaleDateString()}</span></li>;
+              return <li key={a.id}><span><Link className="staff-table-link" href={`/staff/wards/admissions/${a.id}`}>{a.admission_number}</Link> - {ward?.name ?? "Ward"} | {a.status}</span><span>{new Date(a.admitted_at).toLocaleDateString()}</span></li>;
             })}</ul>
           )}
         </section>

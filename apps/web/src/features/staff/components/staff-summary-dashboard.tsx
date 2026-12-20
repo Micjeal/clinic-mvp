@@ -4,6 +4,7 @@ import { Activity, ArrowDownLeft, ArrowUpRight, CalendarDays, ClipboardList, Dow
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { InvoiceWorkspaceDialog } from "@/features/billing/components/invoice-workspace-dialog";
 
 type Payment = {
   id: string;
@@ -72,11 +73,13 @@ function paymentStatus(status: string) {
 }
 
 function SummaryTabs() {
-  const [active, setActive] = useState("summary-overview");
+  const [active, setActive] = useState(() => {
+    if (typeof window === "undefined") return "summary-overview";
+    const initialTarget = window.location.hash.slice(1);
+    return tabs.some((tab) => tab.target === initialTarget) ? initialTarget : "summary-overview";
+  });
   useEffect(() => {
     const sections = tabs.map((tab) => document.getElementById(tab.target)).filter((section): section is HTMLElement => section instanceof HTMLElement);
-    const initialTarget = window.location.hash.slice(1);
-    if (tabs.some((tab) => tab.target === initialTarget)) setActive(initialTarget);
     if (!("IntersectionObserver" in window) || sections.length === 0) return;
     const observer = new IntersectionObserver((entries) => {
       const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
@@ -158,7 +161,7 @@ function RecentActivity({ payments, currencyCode, timeZone, periodLabel, canRead
           const status = paymentStatus(payment.status);
           return <tr key={payment.id}>
             <td><input aria-label={`Select payment ${payment.invoiceNumber}`} checked={selected.has(payment.id)} onChange={() => setSelected((current) => { const next = new Set(current); if (next.has(payment.id)) next.delete(payment.id); else next.add(payment.id); return next; })} type="checkbox" /></td>
-            <td><Link className="summary-invoice-link" href={`/staff/billing/${payment.invoiceId}`}>{payment.invoiceNumber}</Link></td>
+            <td><InvoiceWorkspaceDialog invoiceId={payment.invoiceId} triggerClassName="summary-invoice-link" triggerLabel={payment.invoiceNumber} /></td>
             <td><span className="summary-activity-name"><span className="summary-activity-icon"><Wallet aria-hidden="true" /></span><span><strong>Payment received</strong><small>{payment.patientName}{payment.patientNumber ? ` · ${payment.patientNumber}` : ""}</small></span></span></td>
             <td className="summary-amount">{money(payment.amount, payment.currencyCode || currencyCode)}</td>
             <td className="summary-date">{formatDate(payment.date)}</td>
@@ -200,7 +203,7 @@ export function StaffSummaryDashboard({ name, finance, operations, timeZone, can
           <strong className="summary-cash-position__amount">{cashAfterExpenses == null ? "Not available" : money(cashAfterExpenses, finance.currencyCode)}</strong>
           <p>Calculated from completed payments and non-void expenses for {finance.periodLabel.toLowerCase()}.</p>
           <div className="summary-cash-position__actions">
-            {canCreateInvoice ? <Link href="/staff/billing/new"><Plus aria-hidden="true" />New invoice</Link> : null}
+            {canCreateInvoice ? <Link href="/staff/billing"><Plus aria-hidden="true" />New invoice</Link> : null}
             {finance.canReadBilling ? <Link href="/staff/billing"><Wallet aria-hidden="true" />Billing</Link> : null}
             {canReadExpenses ? <Link href="/staff/expenses"><ArrowUpRight aria-hidden="true" />Expenses</Link> : null}
           </div>

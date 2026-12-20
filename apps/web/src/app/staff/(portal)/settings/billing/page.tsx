@@ -11,6 +11,7 @@ import { createClient } from "@/lib/supabase/server";
 import { PendingLabTests } from "@/features/settings/components/pending-lab-tests";
 import { SettingsForm } from "@/features/settings/components/settings-form";
 import { updatePaymentSettingsAction } from "@/server/actions/settings.actions";
+import { isMomoConfigured } from "@/server/services/momo.service";
 
 export const metadata = { title: "Billing & payments · Settings" };
 
@@ -104,7 +105,8 @@ export default async function BillingSettingsPage() {
       </StaffSection>
       <StaffSection title="Provider integration" eyebrow="Status">
         <dl className="staff-settings-summary">
-          <div><dt>Payment gateway</dt><dd>Not configured — invoices are settled at the front desk</dd></div>
+          <div><dt>Patient payment gateway</dt><dd>{isMomoConfigured() ? "MTN MoMo collection configured — patients can pay invoices online from the portal; pending requests are reconciled by the nightly cron." : "Not configured — invoices are settled at the front desk"}</dd></div>
+          <div><dt>Refunds & receipts</dt><dd>Receipts print from each invoice (footer above); refunds reverse a completed payment and restore the invoice balance.</dd></div>
           <div><dt>Tax engine</dt><dd>Flat default rate above — per-line tax is entered on the invoice where used</dd></div>
         </dl>
       </StaffSection>

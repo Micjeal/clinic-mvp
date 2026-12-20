@@ -4,7 +4,17 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeServerMessage } from "@/server/errors";
 import { logServerError } from "@/server/logging";
-import { createInsuranceClaim, createInsuranceScheme, createPatientPolicy, processInsuranceClaim, submitInsuranceClaim } from "@/server/services/insurance.service";
+import {
+  createInsuranceClaim,
+  createInsuranceScheme,
+  createPatientPolicy,
+  getClaimFormBundle,
+  getInsuranceClaimWorkspace,
+  getPoliciesDirectory,
+  getSchemesDirectory,
+  processInsuranceClaim,
+  submitInsuranceClaim,
+} from "@/server/services/insurance.service";
 
 const claimSchema = z.object({
   invoice_id: z.string().uuid().optional().or(z.literal("")),
@@ -17,6 +27,42 @@ const claimSchema = z.object({
   diagnosis_summary: z.string().trim().max(500).optional().or(z.literal("")),
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
 });
+
+export async function getClaimWorkspaceAction(claimId: string) {
+  try {
+    return await getInsuranceClaimWorkspace(z.string().uuid().parse(claimId));
+  } catch (error) {
+    logServerError("insurance", "claim-workspace-load-failed", error);
+    return { error: safeServerMessage(error, "We couldn't load this claim.") };
+  }
+}
+
+export async function getClaimFormAction() {
+  try {
+    return await getClaimFormBundle();
+  } catch (error) {
+    logServerError("insurance", "claim-form-load-failed", error);
+    return { error: safeServerMessage(error, "We couldn't load the claim form.") };
+  }
+}
+
+export async function getSchemesDirectoryAction() {
+  try {
+    return await getSchemesDirectory();
+  } catch (error) {
+    logServerError("insurance", "schemes-directory-load-failed", error);
+    return { error: safeServerMessage(error, "We couldn't load the schemes.") };
+  }
+}
+
+export async function getPoliciesDirectoryAction() {
+  try {
+    return await getPoliciesDirectory();
+  } catch (error) {
+    logServerError("insurance", "policies-directory-load-failed", error);
+    return { error: safeServerMessage(error, "We couldn't load the policies.") };
+  }
+}
 
 export async function createClaimAction(_prev: unknown, formData: FormData) {
   try {
@@ -47,11 +93,13 @@ export async function submitClaimAction(claimId: string) {
   }
 }
 
+const optionalAmount = z.preprocess((value) => (value === "" || value == null ? undefined : value), z.coerce.number().min(0).optional());
+
 const processSchema = z.object({
   claim_id: z.string().uuid(),
   action: z.enum(["under_review", "approved", "denied", "paid"]),
-  approved_amount: z.coerce.number().min(0).optional().or(z.literal("")),
-  paid_amount: z.coerce.number().min(0).optional().or(z.literal("")),
+  approved_amount: optionalAmount,
+  paid_amount: optionalAmount,
 });
 
 export async function processClaimAction(_prev: unknown, formData: FormData) {
@@ -59,11 +107,12 @@ export async function processClaimAction(_prev: unknown, formData: FormData) {
     const input = processSchema.parse(Object.fromEntries(formData));
     await processInsuranceClaim(
       input.claim_id, input.action,
-      input.approved_amount === "" ? undefined : input.approved_amount ?? undefined,
-      input.paid_amount === "" ? undefined : input.paid_amount ?? undefined,
+      input.approved_amount ?? undefined,
+      input.paid_amount ?? undefined,
     );
     revalidatePath("/staff/insurance");
     revalidatePath(`/staff/insurance/claims/${input.claim_id}`);
+    revalidatePath("/staff/billing");
     return { success: true };
   } catch (error) {
     logServerError("insurance", "claim-process-failed", error);
@@ -102,7 +151,7 @@ const policySchema = z.object({
   policy_number: z.string().trim().min(2).max(80),
   member_number: z.string().trim().max(80).optional().or(z.literal("")),
   group_number: z.string().trim().max(80).optional().or(z.literal("")),
-  coverage_percent: z.coerce.number().min(0).max(100).optional().or(z.literal("")),
+  coverage_percent: z.preprocess((value) => (value === "" || value == null ? undefined : value), z.coerce.number().min(0).max(100).optional()),
   valid_from: z.string().optional().or(z.literal("")),
   valid_to: z.string().optional().or(z.literal("")),
 });
@@ -114,7 +163,7 @@ export async function createPolicyAction(_prev: unknown, formData: FormData) {
       patientId: input.patient_id, insuranceSchemeId: input.insurance_scheme_id,
       policyNumber: input.policy_number, memberNumber: input.member_number || null,
       groupNumber: input.group_number || null,
-      coveragePercent: input.coverage_percent === "" ? null : input.coverage_percent ?? null,
+      coveragePercent: input.coverage_percent ?? null,
       validFrom: input.valid_from || null, validTo: input.valid_to || null,
     });
     revalidatePath("/staff/insurance/policies");

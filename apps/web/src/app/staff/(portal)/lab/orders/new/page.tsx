@@ -28,7 +28,7 @@ export default async function NewLabOrderPage({ searchParams }: { searchParams: 
         </div>
         <div className="staff-page-heading__actions"><Link className="btn btn--secondary" href="/staff/lab">← Back to laboratory</Link></div>
       </div>
-      <LabOrderForm encounters={data.encounters as never} tests={data.tests as never} initialEncounterId={encounter ?? ""} />
+      <LabOrderForm encounters={data.encounters as never} initialEncounterId={encounter ?? ""} key={encounter ?? "new"} tests={data.tests as never} />
     </div>
   );
 }

@@ -28,7 +28,7 @@ export default async function NewImagingOrderPage({ searchParams }: { searchPara
         </div>
         <div className="staff-page-heading__actions"><Link className="btn btn--secondary" href="/staff/radiology">← Back to radiology</Link></div>
       </div>
-      <ImagingOrderForm encounters={data.encounters as never} tests={data.tests as never} initialEncounterId={encounter ?? ""} />
+      <ImagingOrderForm encounters={data.encounters as never} initialEncounterId={encounter ?? ""} key={encounter ?? "new"} tests={data.tests as never} />
     </div>
   );
 }

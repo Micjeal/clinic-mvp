@@ -30,6 +30,7 @@ export default async function ImagingOrderPage({ params }: { params: Promise<{ i
   const report = reportRows[0] ?? null;
   const canReport = await requirePermission(Permissions.RADIOLOGY_REPORT_WRITE).then(() => true).catch(() => false);
   const canApprove = await requirePermission(Permissions.RADIOLOGY_REPORT_APPROVE).then(() => true).catch(() => false);
+  const notified = Boolean((order as { clinician_notified_at?: string | null }).clinician_notified_at);
 
   return (
     <div className="staff-page">
@@ -37,7 +38,7 @@ export default async function ImagingOrderPage({ params }: { params: Promise<{ i
         eyebrow="Clinical"
         title={`${test?.name ?? "Imaging order"} — ${patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}`}
         description={`${test?.modality?.toUpperCase() ?? ""}${test?.body_part ? ` • ${test.body_part}` : ""} • ${order.priority.toUpperCase()} • ${order.status.replace("_", " ")}`}
-        actions={<div style={{ display: "flex", gap: ".5rem" }}><NotifyDoctorButton kind="imaging" notified={Boolean((order as { clinician_notified_at?: string }).clinician_notified_at)} orderId={order.id} /><Link className="btn btn--secondary" href="/staff/radiology">← Back</Link></div>}
+        actions={<div style={{ display: "flex", gap: ".5rem" }}>{canReport && (notified || report) ? <NotifyDoctorButton kind="imaging" notified={notified} orderId={order.id} /> : null}<Link className="btn btn--secondary" href="/staff/radiology">← Back</Link></div>}
       />
       <div className="staff-detail-grid">
         <section className="staff-panel">

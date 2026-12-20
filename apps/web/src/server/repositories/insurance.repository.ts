@@ -19,7 +19,14 @@ export async function listClaims(organizationId: string): Promise<any[]> {
 
 export async function findClaim(id: string, organizationId: string): Promise<any> {
   const supabase = await untyped();
-  const { data, error } = await supabase.from("insurance_claims").select("*,patients!insurance_claims_patient_id_fkey(id,first_name,last_name,patient_number),insurance_schemes(id,name,scheme_type,coverage_percent),invoices(id,invoice_number,total,currency_code,status)").eq("id", id).eq("organization_id", organizationId).maybeSingle();
+  const { data, error } = await supabase.from("insurance_claims").select("*,patients!insurance_claims_patient_id_fkey(id,first_name,last_name,patient_number),insurance_schemes(id,name,scheme_type,coverage_percent),invoices(id,invoice_number,total,balance,currency_code,status)").eq("id", id).eq("organization_id", organizationId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function findPolicyForInvoice(organizationId: string, patientId: string): Promise<any | null> {
+  const supabase = await untyped();
+  const { data, error } = await supabase.from("patient_insurance_policies").select("id,insurance_scheme_id,coverage_percent,valid_from,valid_to,insurance_schemes(name,coverage_percent)").eq("organization_id", organizationId).eq("patient_id", patientId).eq("status", "active").limit(1).maybeSingle();
   if (error) throw error;
   return data;
 }

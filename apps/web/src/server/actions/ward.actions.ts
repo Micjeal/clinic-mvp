@@ -28,6 +28,9 @@ export async function admitPatientAction(_prev: unknown, formData: FormData) {
       reasonForAdmission: input.reason_for_admission || null, diagnosisOnAdmission: input.diagnosis_on_admission || null,
     });
     revalidatePath("/staff/wards");
+    revalidatePath("/staff/queue");
+    revalidatePath("/staff/triage");
+    revalidatePath(`/staff/wards/admissions/${id}`);
     return { success: true, admissionId: id };
   } catch (error) {
     logServerError("ward", "admit-failed", error);
@@ -46,6 +49,9 @@ export async function dischargeAdmissionAction(_prev: unknown, formData: FormDat
     await dischargeAdmission(input.admission_id, input.discharge_summary || null);
     revalidatePath("/staff/wards");
     revalidatePath(`/staff/wards/admissions/${input.admission_id}`);
+    revalidatePath("/staff/queue");
+    revalidatePath("/staff/billing");
+    revalidatePath("/staff/triage");
     return { success: true };
   } catch (error) {
     logServerError("ward", "discharge-failed", error);
@@ -95,6 +101,7 @@ export async function recordWardVitalsAction(_prev: unknown, formData: FormData)
     const staff = await requirePermission(Permissions.TRIAGE_WRITE);
     const { getAdmission } = await import("@/server/services/ward.service");
     const admission = await getAdmission(admissionId);
+    if (!["admitted", "on_leave"].includes((admission as { status?: string }).status ?? "")) return { error: "Record ward vitals only while the patient is admitted." };
     const encounterId = (admission as { encounter_id?: string }).encounter_id;
     const admin = createAdminClient() as unknown as import("@supabase/supabase-js").SupabaseClient;
     const { data: encounter } = encounterId ? await admin.from("encounters").select("id,patient_id").eq("id", encounterId).maybeSingle() : { data: null };
