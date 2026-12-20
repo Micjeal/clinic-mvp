@@ -53,9 +53,9 @@ export function InvoiceReceiptPreview({ invoice, payments, organization, receipt
   const address = [organization?.address_line, organization?.city, organization?.district].filter(Boolean).join(", ");
 
   return (
-    <article className="receipt-print-area workspace-receipt">
-      <div className="workspace-receipt__actions receipt-print-button">
-        <PrintButton />
+    <article className="print-area receipt-print-area workspace-receipt" data-print-area="receipt">
+      <div className="workspace-receipt__actions receipt-print-button" data-print-hide="true">
+        <PrintButton label="Print receipt" />
       </div>
       <header className="workspace-receipt__header">
         <div>

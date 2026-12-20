@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import { getPatientRecord } from "@/server/services/patient-records.service";
 import { AuthorizationError } from "@/server/errors";
 import { StaffAccessDenied } from "@/features/staff/components/access-denied";
-import { PrintButton } from "@/features/patients/components/print-button";
 import { clinicalNoteText } from "@/lib/clinical-note-text";
+import { ClinicalDocumentEditor } from "@/features/patients/components/clinical-document-editor";
 
 export const metadata = { title: "Print document" };
 
@@ -18,54 +18,77 @@ export default async function PrintDocumentPage({ params }: { params: Promise<{ 
     throw error;
   }
   const { patient, timeline } = record;
-  const name = `${patient.first_name} ${patient.middle_name ? `${patient.middle_name} ` : ""}${patient.last_name}`;
+  const name = [patient.first_name, patient.middle_name, patient.last_name].filter(Boolean).join(" ");
   const today = new Date().toLocaleDateString("en-UG", { day: "numeric", month: "long", year: "numeric" });
-  const latestEncounter = timeline.encounters[0] as { started_at?: string; chief_complaint?: string | null } | undefined;
-  const diagnoses = timeline.diagnoses.slice(0, 5) as { name?: string; icd_code?: string | null }[];
-  const notes = timeline.notes.slice(0, 3).map((n) => ({ text: clinicalNoteText(n), created_at: (n as { created_at?: string }).created_at })).filter((n) => n.text);
-  const admission = timeline.admissions[0] as { admitted_at?: string; discharged_at?: string | null; ward?: { name?: string } | null; beds?: { bed_number?: string } | null } | undefined;
+  const latestEncounter = timeline.encounters[0] as { started_at?: string; chief_complaint?: string | null; encounter_type?: string | null } | undefined;
+
+  const diagnoses = (timeline.diagnoses ?? []).map((d) => {
+    const row = d as { diagnosis_name?: string; name?: string; diagnosis_code?: string | null; icd_code?: string | null; diagnosis_type?: string | null };
+    const label = row.diagnosis_name ?? row.name ?? "Diagnosis";
+    const code = row.diagnosis_code ?? row.icd_code;
+    const typeLabel = row.diagnosis_type ? ` [${row.diagnosis_type.replaceAll("_", " ")}]` : "";
+    return `- ${label}${code ? ` (${code})` : ""}${typeLabel}`;
+  }).join("\n");
+
+  const notes = (timeline.notes ?? []).map((n) => {
+    const row = n as { note_type?: string | null; created_at?: string | null };
+    const text = clinicalNoteText(n);
+    const when = row.created_at ? new Date(row.created_at).toLocaleDateString("en-UG") : "";
+    const kind = row.note_type ? row.note_type.replaceAll("_", " ") : "Note";
+    return text ? `- [${kind}${when ? `, ${when}` : ""}] ${text}` : "";
+  }).filter(Boolean).join("\n");
+
+  const admission = timeline.admissions[0] as { admitted_at?: string; discharged_at?: string | null; admission_number?: string | null; reason_for_admission?: string | null; diagnosis_on_admission?: string | null; wards?: { name?: string } | null; beds?: { bed_number?: string } | null; status?: string | null } | undefined;
+  const admissionText = admission ? [
+    admission.admission_number ? `Admission: ${admission.admission_number}` : null,
+    `Ward: ${admission.wards?.name ?? "—"}${admission.beds?.bed_number ? `, Bed ${admission.beds.bed_number}` : ""}`,
+    `Admitted: ${admission.admitted_at ? new Date(admission.admitted_at).toLocaleDateString("en-UG") : "—"}`,
+    `Discharged: ${admission.discharged_at ? new Date(admission.discharged_at).toLocaleDateString("en-UG") : "—"}`,
+    admission.status ? `Status: ${admission.status.replaceAll("_", " ")}` : null,
+    admission.reason_for_admission ? `Reason: ${admission.reason_for_admission}` : null,
+    admission.diagnosis_on_admission ? `Diagnosis on admission: ${admission.diagnosis_on_admission}` : null,
+  ].filter(Boolean).join("\n") : "No admission on record.";
+
+  const prescriptions = (timeline.prescriptions ?? []).map((rx) => {
+    const row = rx as { status?: string | null; created_at?: string | null; prescription_items?: Array<{ medication_name?: string | null; dose?: string | null; frequency?: string | null; duration?: string | null; route?: string | null }> };
+    const items = (row.prescription_items ?? []).map((i) => [i.medication_name, i.dose, i.frequency, i.duration, i.route].filter(Boolean).join(" ")).filter(Boolean);
+    const when = row.created_at ? new Date(row.created_at).toLocaleDateString("en-UG") : "";
+    return `- ${items.length ? items.join("; ") : "Prescription"}${when ? ` (${when})` : ""}`;
+  }).join("\n");
+
+  const allergies = (timeline.allergies ?? []).map((a) => {
+    const row = a as { allergen?: string; severity?: string | null; reaction?: string | null };
+    return `- ${row.allergen ?? "Allergy"}${row.severity ? ` (${row.severity})` : ""}${row.reaction ? `: ${row.reaction}` : ""}`;
+  }).join("\n");
+
+  const clinicalSummary = [
+    latestEncounter?.chief_complaint ? `Chief complaint: ${latestEncounter.chief_complaint}` : null,
+    latestEncounter?.encounter_type ? `Encounter type: ${latestEncounter.encounter_type.replaceAll("_", " ")}` : null,
+    diagnoses ? `\nDiagnoses:\n${diagnoses}` : null,
+    allergies ? `\nAllergies:\n${allergies}` : null,
+    notes ? `\nClinical notes:\n${notes}` : null,
+  ].filter(Boolean).join("\n");
 
   return (
-    <div className="print-page">
-      <style>{`@media print { .no-print { display: none !important; } body { margin: 0; } } .print-page { max-width: 800px; margin: 2rem auto; padding: 2.5rem; background: #fff; font-family: Georgia, serif; color: #111; } .print-header { display: flex; justify-content: space-between; border-bottom: 3px solid #0d9488; padding-bottom: 1rem; margin-bottom: 1.5rem; } .print-title { font-size: 1.4rem; font-weight: bold; text-transform: uppercase; letter-spacing: .05em; } .print-meta { font-size: .85rem; color: #444; } .print-section { margin-bottom: 1.25rem; } .print-label { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: #0d9488; font-weight: bold; margin-bottom: .25rem; } .print-body { font-size: .95rem; line-height: 1.6; white-space: pre-wrap; } .print-sign { margin-top: 3rem; display: flex; justify-content: space-between; } .print-sign div { width: 40%; border-top: 1px solid #333; padding-top: .4rem; font-size: .85rem; }`}</style>
-      <div className="no-print" style={{ marginBottom: "1rem", display: "flex", gap: ".75rem" }}>
-        <PrintButton />
-        <a className="btn btn--secondary" href={`/staff/patients/${id}`}>Back to record</a>
-      </div>
-
-      <div className="print-header">
-        <div>
-          <div className="print-title">{type === "referral" ? "Referral Letter" : "Discharge Summary"}</div>
-          <div className="print-meta">Date: {today}</div>
-        </div>
-        <div className="print-meta" style={{ textAlign: "right" }}>
-          <div><strong>Patient:</strong> {name}</div>
-          <div><strong>Patient No:</strong> {patient.patient_number}</div>
-          <div><strong>DOB:</strong> {patient.date_of_birth ?? "—"} · <strong>Sex:</strong> {patient.sex ?? "—"}</div>
-          {patient.phone ? <div><strong>Phone:</strong> {patient.phone}</div> : null}
-        </div>
-      </div>
-
-      {type === "referral" ? (
-        <>
-          <div className="print-section"><div className="print-label">Reason for referral</div><div className="print-body">{latestEncounter?.chief_complaint ?? "Specialist evaluation and ongoing management."}</div></div>
-          <div className="print-section"><div className="print-label">Clinical summary</div><div className="print-body">{diagnoses.length ? diagnoses.map((d) => `• ${d.name}${d.icd_code ? ` (${d.icd_code})` : ""}`).join("\n") : "No diagnoses recorded."}{notes.length ? `\n\nLatest notes:\n${notes.map((n) => `• ${n.text}`).join("\n")}` : ""}</div></div>
-          <div className="print-section"><div className="print-label">To</div><div className="print-body">{`[Specialist / Facility name]\n[Address]\nDear Colleague,`}</div></div>
-          <div className="print-body">Please review this patient and advise on further management. Relevant records available on request.</div>
-        </>
-      ) : (
-        <>
-          <div className="print-section"><div className="print-label">Admission</div><div className="print-body">{admission ? `${admission.ward?.name ?? "Ward"} — bed ${admission.beds?.bed_number ?? "—"}\nAdmitted: ${admission.admitted_at ? new Date(admission.admitted_at).toLocaleDateString() : "—"}\nDischarged: ${admission.discharged_at ? new Date(admission.discharged_at).toLocaleDateString() : "—"}` : "No admission on record."}</div></div>
-          <div className="print-section"><div className="print-label">Diagnoses</div><div className="print-body">{diagnoses.length ? diagnoses.map((d) => `• ${d.name}${d.icd_code ? ` (${d.icd_code})` : ""}`).join("\n") : "None recorded."}</div></div>
-          <div className="print-section"><div className="print-label">Course in hospital</div><div className="print-body">{notes.length ? notes.map((n) => `• ${n.text}`).join("\n") : "No clinical notes recorded."}</div></div>
-          <div className="print-section"><div className="print-label">Discharge medications & instructions</div><div className="print-body">{timeline.prescriptions.length ? timeline.prescriptions.slice(0, 5).map((rx) => `• ${(rx as { prescription_items?: { medication_name?: string }[] }).prescription_items?.map((i) => i.medication_name).filter(Boolean).join(", ") ?? "Prescription"}`).join("\n") : "None recorded."}{"\n\nReturn to clinic if symptoms worsen."}</div></div>
-        </>
-      )}
-
-      <div className="print-sign">
-        <div>Referring clinician</div>
-        <div>Signature / Date</div>
-      </div>
-    </div>
+    <ClinicalDocumentEditor
+      type={type}
+      today={today}
+      patientName={name}
+      patientNumber={patient.patient_number ?? null}
+      dob={patient.date_of_birth ?? null}
+      sex={patient.sex ?? null}
+      phone={patient.phone ?? null}
+      backHref={`/staff/patients/${id}`}
+      defaults={{
+        reason: latestEncounter?.chief_complaint ?? "Specialist evaluation and ongoing management.",
+        clinicalSummary: clinicalSummary || "No clinical summary recorded.",
+        instructions: "Please review this patient and advise on further management. Relevant records are available on request.",
+        admission: admissionText,
+        diagnoses: diagnoses || "No diagnoses recorded.",
+        course: notes || "No clinical notes recorded.",
+        medications: prescriptions || "No discharge medications recorded.",
+        followUp: "Return to clinic if symptoms worsen or new concerns arise.",
+      }}
+    />
   );
 }
