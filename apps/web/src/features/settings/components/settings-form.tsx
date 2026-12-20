@@ -125,7 +125,7 @@ export function SettingsForm({
       {state?.error ? <p className="staff-form-message staff-form-message--error" role="alert">{state.error}</p> : null}
       {state?.success ? <p className="staff-form-message staff-form-message--success" role="status">Settings saved.</p> : null}
       <div className="staff-form-actions">
-        {cancelHref ? <a className="btn btn-secondary" href={cancelHref}>Cancel</a> : null}
+        {cancelHref ? <a className="btn btn--secondary" href={cancelHref}>Cancel</a> : null}
         <button className="btn" disabled={pending} type="submit">
           {pending ? "Saving…" : submitLabel}
         </button>

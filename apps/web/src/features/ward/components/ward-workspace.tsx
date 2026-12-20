@@ -91,19 +91,23 @@ export function WardForm({ facilities }: { facilities: Facility[] }) {
   );
 }
 
-export function BedForm({ wards }: { wards: Ward[] }) {
+export function BedForm({ wards, wardId }: { wards?: Ward[]; wardId?: string }) {
   const refresh = useSoftRefresh();
   const [pending, startTransition] = useTransition();
   const [message, setMessage] = useState("");
+  const fixedWardId = wardId ?? (wards && wards.length === 1 ? wards[0].id : "");
   return (
     <form action={(formData) => startTransition(async () => {
       const result = await addBedAction(null, formData);
       setMessage(result.error ?? "Bed added.");
       if (!result.error) refresh();
-    })} className="staff-form-grid" style={{ marginBottom: "1.25rem" }}>
-      <label>Ward<select name="ward_id" required><option value="">Choose…</option>{wards.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>
-      <label>Bed number<input name="bed_number" placeholder="e.g. A-12" required /></label>
-      <div className="staff-form-actions"><button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Adding…" : "Add bed"}</button>{message ? <span className="staff-table-empty">{message}</span> : null}</div>
+    })} className="ward-add-bed-form">
+      {fixedWardId ? <input name="ward_id" type="hidden" value={fixedWardId} /> : <label className="ward-add-bed-form__field"><span>Ward</span><select name="ward_id" required defaultValue=""><option value="">Choose ward</option>{(wards ?? []).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
+      <label className="ward-add-bed-form__field ward-add-bed-form__field--grow"><span>Bed number</span><input name="bed_number" placeholder="e.g. A-12" required /></label>
+      <div className="ward-add-bed-form__actions">
+        <button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Adding..." : "Add bed"}</button>
+        {message ? <span className={message === "Bed added." ? "clinic-form__message is-success" : "clinic-form__message is-error"} role="status">{message}</span> : null}
+      </div>
     </form>
   );
 }

@@ -55,9 +55,9 @@ export function VisitDispositionActions({
             })}
             className="visit-disposition__form"
           >
-            {requiresOverride ? <input className="staff-queue-override-reason" name="override_reason" placeholder="Reason for completing on behalf of the clinician" required /> : null}
+            {requiresOverride ? <label className="visit-disposition__override"><span>Override reason</span><input className="staff-queue-override-reason" name="override_reason" placeholder="Why you are completing on behalf of the clinician" required /></label> : null}
             <button className="btn" disabled={pending || !investigationsReady} type="submit">
-              {pending ? "Completing…" : "Send home & complete visit"}
+              {pending ? "Completing..." : "Send home & complete visit"}
             </button>
           </form>
         ) : null}

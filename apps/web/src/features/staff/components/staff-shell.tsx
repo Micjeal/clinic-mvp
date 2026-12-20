@@ -488,7 +488,8 @@ export function StaffShell({ children, context, workItems = [], workSummary = []
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "w" || !event.altKey || event.ctrlKey || event.metaKey) return;
+      const key = typeof event.key === "string" ? event.key.toLowerCase() : "";
+      if (key !== "w" || !event.altKey || event.ctrlKey || event.metaKey) return;
       const target = event.target as HTMLElement | null;
       if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable)) return;
       event.preventDefault();
