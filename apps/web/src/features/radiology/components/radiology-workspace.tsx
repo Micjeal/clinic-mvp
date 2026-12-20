@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { approveImagingReportAction, createImagingOrderAction, createImagingTestAction, saveImagingReportAction, setImagingStatusAction } from "@/server/actions/radiology.actions";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
@@ -10,6 +10,7 @@ type Test = { id: string; code: string; name: string; modality: string; body_par
 
 export function ImagingOrderForm({ encounters, tests, initialEncounterId = "" }: { encounters: Encounter[]; tests: Test[]; initialEncounterId?: string }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState("");
   const [testId, setTestId] = useState("");
@@ -24,8 +25,17 @@ export function ImagingOrderForm({ encounters, tests, initialEncounterId = "" }:
     <form action={(formData) => startTransition(async () => {
       const result = await createImagingOrderAction(null, formData);
       if (result.error) { setError(result.error); return; }
+      formRef.current?.reset();
+      setTestId("");
+      setEncounterId("");
+      setPriority("routine");
+      setEncQuery("");
+      setExamQuery("");
+      setEncOpen(false);
+      setExamOpen(false);
+      setError("");
       if (result.orderId) router.push(`/staff/radiology/orders/${result.orderId}`);
-    })} className="staff-editor-sections lab-order-form imaging-order-form">
+    })} className="staff-editor-sections lab-order-form imaging-order-form" ref={formRef}>
       <section className="staff-editor-section">
         <p className="eyebrow">Order</p>
         <h2>New imaging order</h2>

@@ -3,11 +3,18 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { Permissions } from "@clinic/permissions";
-import { safeServerMessage } from "@/server/errors";
+import { safeServerMessage, NotFoundError, ValidationError } from "@/server/errors";
 import { logServerError } from "@/server/logging";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { hasRolePermission } from "@/server/repositories/staff.repository";
 import * as repo from "@/server/repositories/expenses.repository";
+
+const EXPENSE_TRANSITIONS: Record<string, string[]> = {
+  recorded: ["approved", "void"],
+  approved: ["paid", "void"],
+  paid: [],
+  void: [],
+};
 
 async function ctx(permission: import("@clinic/permissions").Permission) {
   const staff = await requirePermission(permission);
@@ -56,7 +63,12 @@ export async function updateExpenseStatusAction(_prev: unknown, formData: FormDa
     const id = z.string().uuid().parse(formData.get("expense_id"));
     const status = z.enum(["recorded", "approved", "paid", "void"]).parse(formData.get("status"));
     const { orgId } = await ctx(Permissions.EXPENSES_MANAGE);
-    await repo.updateExpenseStatus(id, orgId, status);
+    const current = await repo.findExpenseStatus(id, orgId);
+    if (!current) throw new NotFoundError("Expense not found");
+    if (current !== status && !(EXPENSE_TRANSITIONS[current] ?? []).includes(status)) {
+      throw new ValidationError(`An expense marked ${current} cannot be changed to ${status}.`);
+    }
+    if (current !== status) await repo.updateExpenseStatus(id, orgId, status);
     revalidatePath("/staff/expenses");
     return { success: true };
   } catch (error) {

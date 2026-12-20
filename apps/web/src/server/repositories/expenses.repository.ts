@@ -23,6 +23,13 @@ export async function createExpense(input: { organizationId: string; facilityId:
   return data.id;
 }
 
+export async function findExpenseStatus(id: string, organizationId: string) {
+  const supabase = await untyped();
+  const { data, error } = await supabase.from("expenses").select("status").eq("id", id).eq("organization_id", organizationId).maybeSingle();
+  if (error) throw error;
+  return (data?.status as string | undefined) ?? null;
+}
+
 export async function updateExpenseStatus(id: string, organizationId: string, status: string) {
   const supabase = await untyped();
   const { error } = await supabase.from("expenses").update({ status }).eq("id", id).eq("organization_id", organizationId);

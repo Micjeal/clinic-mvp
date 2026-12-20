@@ -37,7 +37,7 @@ import { Wrench,
   Send } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { staffSignOutAction } from "@/server/actions/staff-auth.actions";
 import { staffAssistantAction, type AssistantLink } from "@/server/actions/staff-assistant.actions";
 import type { ClinicWorkItem, ClinicWorkSummary } from "@/server/services/clinic-work.service";
@@ -218,10 +218,13 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
   const chatEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    // Hydrate client-only workspace data from localStorage after mount.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setCustomItems(readStored<CustomWorkItem[]>("ccare-aw-custom", []));
     setDismissed(readStored<string[]>("ccare-aw-dismissed", []));
     setMessages(readStored<ChatMessage[]>("ccare-aw-chat", []));
     setHydrated(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
@@ -325,13 +328,13 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
                       <small>{entry.item.patient} · {entry.item.detail}</small>
                       <span className="staff-aw__meta"><em>{moduleTag(entry.item.href)}</em>{entry.item.action}</span>
                     </span>
-                    <Link className="staff-aw__open" href={entry.item.href} title={entry.item.action}>Open <ArrowUpRight aria-hidden="true" /></Link>
+                    <Link className="staff-aw__open" href={entry.item.href} onClick={onClose} title={entry.item.action}>Open <ArrowUpRight aria-hidden="true" /></Link>
                     <button aria-label={`Complete ${entry.item.title}`} className="staff-aw__done" onClick={() => dismiss(entry.item.id, false)} title="Mark complete" type="button"><Check aria-hidden="true" /></button>
                   </li>
                 ))}
               </ul>
             )}
-            {workItems.length > 7 ? <Link className="staff-aw__more" href="/staff/clinic-work">View all clinic work <ArrowUpRight aria-hidden="true" /></Link> : null}
+            {workItems.length > 7 ? <Link className="staff-aw__more" href="/staff/clinic-work" onClick={onClose}>View all clinic work <ArrowUpRight aria-hidden="true" /></Link> : null}
           </section>
           <section aria-label="Fast links">
             <p className="staff-aw__section">Fast links</p>
@@ -343,7 +346,7 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
             <p className="staff-aw__section"><Bot aria-hidden="true" />Assistant</p>
             <div className="staff-aw__chat">
               {messages.length === 0 ? (
-                <p className="staff-aw__chat-empty">Ask how to do something — e.g. "how do I release a lab result" or "where do I record a payment".</p>
+                <p className="staff-aw__chat-empty">Ask how to do something — e.g. &quot;how do I release a lab result&quot; or &quot;where do I record a payment&quot;.</p>
               ) : messages.map((message, index) => (
                 <div className={`staff-aw__msg staff-aw__msg--${message.role}`} key={index}>
                   <p>{message.text}</p>
@@ -377,11 +380,44 @@ function ActiveWorkPanel({ open, onClose, onToggle, workItems, permissions }: {
   );
 }
 
+const WORK_OPEN_STORAGE_KEY = "ccare-aw-open";
+const WORK_OPEN_EVENT = "ccare-aw-open-change";
+
+function readWorkOpenPreference(): boolean {
+  try {
+    const stored = window.localStorage.getItem(WORK_OPEN_STORAGE_KEY);
+    if (stored === "0" || stored === "1") return stored === "1";
+  } catch { /* ignore */ }
+  // Only auto-open where the panel docks beside content; on narrower screens
+  // it is an overlay drawer and starts closed so it never covers actions.
+  return window.matchMedia("(min-width: 1500px)").matches;
+}
+
+function getWorkOpenServerSnapshot(): boolean {
+  return false;
+}
+
+function subscribeWorkOpen(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(WORK_OPEN_EVENT, onChange);
+  const media = window.matchMedia("(min-width: 1500px)");
+  media.addEventListener("change", onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(WORK_OPEN_EVENT, onChange);
+    media.removeEventListener("change", onChange);
+  };
+}
+
 export function StaffShell({ children, context, workItems = [], workSummary = [] }: { children: React.ReactNode; context: Context; workItems?: ClinicWorkItem[]; workSummary?: ClinicWorkSummary }) {
   const [open, setOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
-  const [workOpen, setWorkOpen] = useState(true);
+  const workOpen = useSyncExternalStore(subscribeWorkOpen, readWorkOpenPreference, getWorkOpenServerSnapshot);
+  const setWorkOpen = (next: boolean) => {
+    try { window.localStorage.setItem(WORK_OPEN_STORAGE_KEY, next ? "1" : "0"); } catch { /* ignore */ }
+    window.dispatchEvent(new Event(WORK_OPEN_EVENT));
+  };
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
@@ -439,18 +475,16 @@ export function StaffShell({ children, context, workItems = [], workSummary = []
     };
   }, [open]);
 
-  useEffect(() => {
-    try {
-      const stored = window.localStorage.getItem("ccare-aw-open");
-      if (stored !== null) setWorkOpen(stored === "1");
-    } catch { /* ignore */ }
-  }, []);
+  const toggleWorkPanel = () => setWorkOpen(!workOpen);
 
-  const toggleWorkPanel = () => setWorkOpen((value) => {
-    const next = !value;
-    try { window.localStorage.setItem("ccare-aw-open", next ? "1" : "0"); } catch { /* ignore */ }
-    return next;
-  });
+  useEffect(() => {
+    if (!workOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setWorkOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [workOpen]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -581,6 +615,13 @@ export function StaffShell({ children, context, workItems = [], workSummary = []
         </header>
         <div className="staff-content">{children}</div>
       </div>
+      <button
+        aria-label="Close active work panel"
+        className="staff-aw-backdrop"
+        onClick={() => setWorkOpen(false)}
+        tabIndex={workOpen ? 0 : -1}
+        type="button"
+      />
       <ActiveWorkPanel
         onClose={() => setWorkOpen(false)}
         onToggle={toggleWorkPanel}

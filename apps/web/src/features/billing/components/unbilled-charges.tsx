@@ -3,6 +3,9 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createInvoiceFromChargesAction } from "@/server/actions/billing.actions";
+import { WorkspaceDialog } from "@/components/ui/workspace-dialog";
+import { InvoiceWorkspaceDialog } from "@/features/billing/components/invoice-workspace-dialog";
+import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 
 type Charge = {
   id: string;
@@ -15,9 +18,10 @@ type Charge = {
   patient_id: string;
   facility_id: string | null;
   created_at: string;
-  patients?: { first_name?: string; last_name?: string; patient_number?: string } | null;
+  patients?: { id?: string; first_name?: string; last_name?: string; patient_number?: string } | null;
   encounters?: { status?: string; started_at?: string } | null;
 };
+type CreatedInvoice = { id: string; invoiceNumber: string; patientName: string; total: number; currencyCode: string };
 
 const TYPE_LABELS: Record<string, string> = { consultation: "Consult", laboratory: "Lab", imaging: "Imaging", medication: "Rx", procedure: "Procedure", supply: "Supply", other: "Other" };
 
@@ -27,6 +31,8 @@ export function UnbilledCharges({ charges, facilities, canCreateInvoices = true 
   const [error, setError] = useState("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [facilityId, setFacilityId] = useState("");
+  const [createdInvoices, setCreatedInvoices] = useState<CreatedInvoice[]>([]);
+  const [activeInvoiceId, setActiveInvoiceId] = useState<string | null>(null);
 
   const toggle = (id: string) => setSelected((prev) => {
     const next = new Set(prev);
@@ -45,6 +51,13 @@ export function UnbilledCharges({ charges, facilities, canCreateInvoices = true 
     return acc;
   }, {});
   const patientRows = Object.values(byPatient).sort((a, b) => b.total - a.total);
+
+  const collect = (invoiceIds: string[]) => {
+    setCreatedInvoices([]);
+    setActiveInvoiceId(invoiceIds[0] ?? null);
+    setSelected(new Set());
+    router.refresh();
+  };
 
   return (
     <div>
@@ -66,10 +79,11 @@ export function UnbilledCharges({ charges, facilities, canCreateInvoices = true 
             <tbody>
               {charges.map((charge) => {
                 const patient = charge.patients;
+                const patientName = patient ? `${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient" : "—";
                 return (
                   <tr key={charge.id}>
                     {canCreateInvoices ? <td><input checked={selected.has(charge.id)} onChange={() => toggle(charge.id)} type="checkbox" /></td> : null}
-                    <td>{patient ? `${patient.first_name} ${patient.last_name}` : "—"}</td>
+                    <td>{patient?.id ? <PatientQuickViewDialog name={patientName} patientId={patient.id} /> : patientName}</td>
                     <td><span className="staff-table-sub">{TYPE_LABELS[charge.charge_type] ?? charge.charge_type}</span></td>
                     <td>{charge.description}{charge.encounters && charge.encounters.status !== "completed" ? <span className="staff-table-sub unbilled-visit-note">Visit {charge.encounters.status === "cancelled" ? "cancelled" : "still open"} — auto-invoices when the visit completes</span> : null}</td>
                     <td className="staff-col-amount">{Number(charge.quantity)}</td>
@@ -89,22 +103,55 @@ export function UnbilledCharges({ charges, facilities, canCreateInvoices = true 
               className="btn btn--compact"
               disabled={pending || !selected.size || !facilityId}
               onClick={() => startTransition(async () => {
+                setError("");
                 const formData = new FormData();
                 formData.set("charge_ids", JSON.stringify([...selected]));
                 formData.set("facility_id", facilityId);
                 const result = await createInvoiceFromChargesAction(null, formData);
                 if (result.error) { setError(result.error); return; }
-                setSelected(new Set());
-                router.refresh();
+                const created = result.invoices ?? [];
+                if (created.length === 1) collect([created[0].id]);
+                else if (created.length > 1) setCreatedInvoices(created);
+                else { setSelected(new Set()); router.refresh(); }
               })}
               type="button"
             >
-              {pending ? "Creating…" : `Invoice ${patients.size} patient${patients.size === 1 ? "" : "s"} — ${total.toLocaleString()} UGX`}
+              {pending ? "Creating…" : `Invoice ${patients.size} patient${patients.size === 1 ? "" : "s"} & collect — ${total.toLocaleString()} UGX`}
             </button>
-            {error ? <span className="staff-table-empty">{error}</span> : null}
+            {error ? <span className="staff-table-empty" role="alert">{error}</span> : null}
           </div> : <p className="staff-table-empty">Invoice creation permission is required to process these charges.</p>}
         </>
       )}
+
+      <WorkspaceDialog
+        description="Choose an invoice to open its collect payment panel."
+        eyebrow="Invoice created"
+        onClose={() => setCreatedInvoices([])}
+        open={createdInvoices.length > 1}
+        title={`${createdInvoices.length} invoices ready`}
+      >
+        <ul className="workspace-payment-list">
+          {createdInvoices.map((invoice) => (
+            <li key={invoice.id}>
+              <div className="workspace-payment-list__main">
+                <strong>{invoice.invoiceNumber} · {invoice.patientName}</strong>
+                <span>{Number(invoice.total).toLocaleString()} {invoice.currencyCode}</span>
+              </div>
+              <div className="workspace-payment-list__side">
+                <button className="btn btn--compact" onClick={() => collect([invoice.id])} type="button">Collect payment</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </WorkspaceDialog>
+
+      <InvoiceWorkspaceDialog
+        key={activeInvoiceId ?? "closed"}
+        initialView="invoice"
+        invoiceId={activeInvoiceId ?? ""}
+        onClose={() => setActiveInvoiceId(null)}
+        open={Boolean(activeInvoiceId)}
+      />
     </div>
   );
 }

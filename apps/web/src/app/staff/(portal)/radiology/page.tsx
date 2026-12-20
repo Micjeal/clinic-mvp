@@ -4,8 +4,11 @@ import { listImagingOrders } from "@/server/services/radiology.service";
 import { AuthorizationError } from "@/server/errors";
 import { SoftGetForm } from "@/components/forms/soft-get-form";
 import { patientMeta } from "@/lib/patient-meta";
+import { getStaffPortalContext } from "@/server/services/staff-portal.service";
+import { Permissions } from "@clinic/permissions";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 
 export const metadata = { title: "Radiology" };
 
@@ -31,10 +34,12 @@ export default async function RadiologyPage({ searchParams }: { searchParams: Pr
   }
   const active = orders.filter((o) => !["completed", "cancelled"].includes(o.status));
   const stat = orders.filter((o) => o.priority === "stat" && !["completed", "cancelled"].includes(o.status));
+  const portal = await getStaffPortalContext();
+  const canOrder = portal.permissions.includes(Permissions.RADIOLOGY_ORDER);
 
   return (
     <div className="staff-page">
-      <StaffPageHeader eyebrow="Clinical" title="Radiology" description="Imaging orders and reports." actions={<div style={{ display: "flex", gap: ".5rem" }}><Link className="btn btn--secondary" href="/staff/radiology/tests">Exams</Link><Link className="btn" href="/staff/radiology/orders/new">New order</Link></div>} />
+      <StaffPageHeader eyebrow="Clinical" title="Radiology" description="Imaging orders and reports." actions={<div style={{ display: "flex", gap: ".5rem" }}><Link className="btn btn--secondary" href="/staff/radiology/tests">Exams</Link>{canOrder ? <Link className="btn" href="/staff/radiology/orders/new">New order</Link> : null}</div>} />
       <div className="staff-kpi-grid">
         <div className="staff-kpi"><span>Active orders</span><strong>{active.length}</strong></div>
         <div className="staff-kpi"><span>STAT pending</span><strong>{stat.length}</strong></div>
@@ -58,7 +63,7 @@ export default async function RadiologyPage({ searchParams }: { searchParams: Pr
                   return (
                     <tr key={order.id}>
                       <td><Link className="staff-table-link" href={`/staff/radiology/orders/${order.id}`}>{test?.name ?? "Imaging"}</Link><span className="staff-table-sub"> {test?.modality?.toUpperCase()}</span></td>
-                      <td>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "—"}{patientMeta(patient) ? <span className="staff-table-sub"> · {patientMeta(patient)}</span> : null}</td>
+                      <td>{patient?.id ? <PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /> : patient ? `${patient.first_name} ${patient.last_name}` : "—"}{patientMeta(patient) ? <span className="staff-table-sub"> · {patientMeta(patient)}</span> : null}</td>
                       <td>{order.priority.toUpperCase()}</td>
                       <td><span className="staff-status staff-status--issued">{STATUS_LABELS[order.status] ?? order.status}</span></td>
                       <td>{new Date(order.created_at).toLocaleString()}</td>
@@ -83,7 +88,7 @@ export default async function RadiologyPage({ searchParams }: { searchParams: Pr
                     </div>
                     <span className={`lab-order-meta__chip lab-order-meta__chip--${order.priority}`}>{order.priority.toUpperCase()}</span>
                   </header>
-                  <h2>{patient?.id ? <Link className="staff-table-link" href={`/staff/patients/${patient.id}`}>{patient.first_name} {patient.last_name}</Link> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2>
+                  <h2>{patient?.id ? <PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2>
                   <p className="lab-order-card__meta">{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" · ") || "Patient number unavailable"} · {test?.modality?.toUpperCase() ?? "Imaging"}</p>
                   <footer className="lab-order-card__footer">
                     <span>{new Date(order.created_at).toLocaleDateString("en-UG", { dateStyle: "medium" })}</span>

@@ -5,7 +5,7 @@ import { getInventoryForm, listInventory } from "@/server/services/inventory.ser
 import { requirePermission } from "@/server/permissions/require-permission";
 import { Permissions } from "@clinic/permissions";
 import { AuthorizationError } from "@/server/errors";
-import { InventoryItemForm, EssentialCatalogLoader } from "@/features/inventory/components/inventory-forms";
+import { InventoryAddDialog } from "@/features/inventory/components/inventory-add-dialog";
 import { Boxes, PackageX, ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 
@@ -41,7 +41,7 @@ export default async function InventoryPage() {
         <StaffKpiCard icon={PackageX} label="Low stock" tone={lowStock.length > 0 ? "amber" : "green"} value={lowStock.length} />
         <StaffKpiCard icon={ArrowLeftRight} label="Recent movements" tone="blue" value={movements.length} />
       </div>
-      {canAdjust ? <section className="staff-panel inventory-add-panel"><div className="staff-panel__header"><h2>Add inventory item</h2></div><InventoryItemForm facilities={formData.facilities as never} /><EssentialCatalogLoader facilities={formData.facilities as never} /></section> : null}
+
       <section className="staff-panel inventory-panel">
         <div className="staff-panel__header"><h2>Stock items</h2><span className="staff-table-sub">{items.length} tracked</span></div>
         <InventoryStockTable canManage={canAdjust} facilities={formData.facilities as never} items={items as never} />

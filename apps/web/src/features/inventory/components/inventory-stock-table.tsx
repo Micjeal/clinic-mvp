@@ -1,11 +1,11 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import Link from "next/link";
 import { Search, PackageCheck, PackageX } from "lucide-react";
 import { useTransition } from "react";
 import { updateInventoryItemAction } from "@/server/actions/inventory.actions";
 import { useSoftRefresh } from "@/lib/use-soft-refresh";
+import { InventoryItemDialog } from "@/features/inventory/components/inventory-item-dialog";
 
 type Item = {
   id: string; sku: string; item_name: string; unit: string;
@@ -35,7 +35,7 @@ export function InventoryStockTable({ items, facilities = [], canManage = false 
       <div className="inventory-filters">
         <div className="inventory-search">
           <Search size={16} aria-hidden="true" />
-          <input onChange={(e) => setQuery(e.target.value)} placeholder="Search SKU, item or facility…" value={query} />
+          <input onChange={(e) => setQuery(e.target.value)} placeholder="Search SKU, item or facility..." value={query} />
         </div>
         <button className={`inventory-filter-pill${lowOnly ? " is-active" : ""}`} onClick={() => setLowOnly((v) => !v)} type="button">
           <PackageX size={14} aria-hidden="true" /> Low stock only
@@ -72,7 +72,7 @@ export function InventoryStockTable({ items, facilities = [], canManage = false 
                           <label className="inventory-edit-active"><input defaultChecked={item.is_active !== false} name="is_active" type="checkbox" value="true" /> Active</label>
                         </div>
                         <div className="inventory-edit-actions">
-                          <button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Saving…" : "Save"}</button>
+                          <button className="btn btn--compact" disabled={pending} type="submit">{pending ? "Saving..." : "Save"}</button>
                           <button className="btn btn--secondary btn--compact" onClick={() => setEditingId(null)} type="button">Cancel</button>
                           {editMsg ? <span className="staff-table-empty">{editMsg}</span> : null}
                         </div>
@@ -84,7 +84,7 @@ export function InventoryStockTable({ items, facilities = [], canManage = false 
               return (
                 <tr key={item.id}>
                   <td><span className="inventory-sku">{item.sku}</span></td>
-                  <td><Link className="staff-table-link" href={`/staff/inventory/${item.id}`}>{item.item_name}</Link></td>
+                  <td><InventoryItemDialog itemId={item.id} name={item.item_name} /></td>
                   <td>{item.facilities?.name ?? "—"}</td>
                   <td className="staff-col-amount"><strong>{Number(item.on_hand_quantity).toLocaleString()}</strong> {item.unit}</td>
                   <td className="staff-col-amount">{Number(item.reorder_level).toLocaleString()}</td>

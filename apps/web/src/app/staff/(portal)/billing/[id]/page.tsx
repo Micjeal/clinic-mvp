@@ -5,7 +5,7 @@ import { getBillingInvoice } from "@/server/services/billing.service";
 import { Permissions } from "@clinic/permissions";
 import { requirePermission } from "@/server/permissions/require-permission";
 import { AuthorizationError, NotFoundError } from "@/server/errors";
-import { InvoiceActions, PaymentForm } from "@/features/billing/components/invoice-actions";
+import { InvoiceActions, PaymentForm, RefundPaymentButton } from "@/features/billing/components/invoice-actions";
 import { enabledPaymentMethods } from "@/lib/payment-methods";
 import { findOrganizationSettings } from "@/server/repositories/settings.repository";
 import Link from "next/link";
@@ -29,13 +29,14 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const canInvoice = await requirePermission(Permissions.BILLING_INVOICE_CREATE).then(() => true).catch(() => false);
   const canPay = await requirePermission(Permissions.BILLING_PAYMENT_CREATE).then(() => true).catch(() => false);
   const payable = ["issued", "partially_paid"].includes(invoice.status) && Number(invoice.balance) > 0;
+  const hasCompletedPayments = payments.some((payment) => payment.status === "completed");
   const staff = await requirePermission(Permissions.BILLING_READ).catch(() => null);
   const orgSettings = staff ? await findOrganizationSettings(staff.membership.organization_id).catch(() => null) : null;
   const paymentMethods = enabledPaymentMethods(orgSettings?.disabled_payment_methods);
 
   return (
     <div className="staff-page">
-      <StaffPageHeader eyebrow="Finance" title={invoice.invoice_number} description={`${patient ? `${patient.first_name} ${patient.last_name}` : "Patient"} • ${facility?.name ?? ""}`} actions={<Link className="btn btn--secondary" href="/staff/billing">← Back to billing</Link>} />
+      <StaffPageHeader eyebrow="Finance" title={invoice.invoice_number} description={`${patient ? `${patient.first_name} ${patient.last_name}` : "Patient"} • ${facility?.name ?? ""}`} actions={<div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}><Link className="btn btn--secondary" href={`/staff/billing/${invoice.id}/receipt`}>Receipt / print</Link><Link className="btn btn--secondary" href="/staff/billing">← Back to billing</Link></div>} />
       <div className="staff-detail-grid">
         <section className="staff-panel">
           <div className="staff-panel__header"><h2>Line items</h2><span className={`staff-status staff-status--${invoice.status}`}>{invoice.status.replace("_", " ")}</span></div>
@@ -54,13 +55,20 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           </dl>
         </section>
         <div className="staff-detail-side">
-          {canInvoice ? <InvoiceActions canVoid={invoice.status !== "paid" && invoice.status !== "void"} invoiceId={invoice.id} status={invoice.status} /> : null}
-          {canPay && payable ? <PaymentForm balance={Number(invoice.balance)} currency={invoice.currency_code} invoiceId={invoice.id} methods={paymentMethods} /> : null}
+          {canInvoice ? <InvoiceActions key={`actions-${invoice.status}-${invoice.balance}`} canVoid={invoice.status !== "paid" && invoice.status !== "void" && !hasCompletedPayments} invoiceId={invoice.id} status={invoice.status} /> : null}
+          {canPay && payable ? <PaymentForm key={`pay-${invoice.status}-${invoice.balance}`} balance={Number(invoice.balance)} currency={invoice.currency_code} invoiceId={invoice.id} methods={paymentMethods} /> : null}
           <section className="staff-panel">
             <div className="staff-panel__header"><h2>Payments</h2></div>
             {payments.length === 0 ? <p className="staff-table-empty">No payments recorded.</p> : (
               <ul className="staff-simple-list">{payments.map((payment) => (
-                <li key={payment.id}><span>{Number(payment.amount).toLocaleString()} {payment.currency_code}</span><span>{payment.payment_method.replace("_", " ")} • {new Date(payment.paid_at).toLocaleDateString()}</span></li>
+                <li key={payment.id}>
+                  <span>{Number(payment.amount).toLocaleString()} {payment.currency_code}</span>
+                  <span>
+                    {payment.payment_method.replace("_", " ")} • {new Date(payment.paid_at).toLocaleDateString()}
+                    {payment.status !== "completed" ? <strong> · {payment.status}</strong> : null}
+                    {canPay && payment.status === "completed" ? <> <RefundPaymentButton amount={Number(payment.amount)} currency={payment.currency_code} paymentId={payment.id} /></> : null}
+                  </span>
+                </li>
               ))}</ul>
             )}
           </section>

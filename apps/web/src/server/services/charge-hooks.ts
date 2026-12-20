@@ -1,6 +1,5 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { insertCharge } from "@/server/repositories/charge.repository";
 import { logServerError } from "@/server/logging";
 
 /**
@@ -29,20 +28,32 @@ export async function chargeFromCatalog(input: {
     const { data: charge } = await query.order("created_at", { ascending: true }).limit(1).maybeSingle();
     const price = Number(charge?.price ?? 0);
     if (!charge || price <= 0) return;
-    await insertCharge({
-      organizationId: input.organizationId,
-      encounterId: input.encounterId,
-      patientId: input.patientId,
-      facilityId: input.facilityId,
-      chargeType: input.category === "bed_day" ? "supply" : "procedure",
+    const quantity = input.quantity ?? 1;
+    const { error } = await admin.from("encounter_charges").insert({
+      organization_id: input.organizationId,
+      encounter_id: input.encounterId,
+      patient_id: input.patientId,
+      facility_id: input.facilityId,
+      charge_type: input.category === "bed_day" ? "supply" : "procedure",
       description: input.description ?? `${input.category.replace("_", " ")}: ${charge.name}`,
-      quantity: input.quantity ?? 1,
-      unitPrice: price,
-      currencyCode: charge.currency_code ?? "UGX",
-      sourceType: input.sourceType,
-      sourceId: input.sourceId,
-      createdBy: input.actorId ?? null,
+      quantity,
+      unit_price: price,
+      total: quantity * price,
+      currency_code: charge.currency_code ?? "UGX",
+      source_type: input.sourceType,
+      source_id: input.sourceId,
+      created_by: input.actorId ?? null,
     });
+    if (error) {
+      if (String(error.code) === "23505") return; // already charged
+      throw error;
+    }
+    try {
+      const { autoInvoicePendingCharges } = await import("@/server/services/auto-invoicing.service");
+      await autoInvoicePendingCharges(input.organizationId);
+    } catch (invoiceError) {
+      logServerError("billing", "auto-invoice-on-charge-failed", invoiceError, { organizationId: input.organizationId });
+    }
   } catch (error) {
     logServerError("billing", "catalog-charge-failed", error, { category: input.category, sourceId: input.sourceId });
   }

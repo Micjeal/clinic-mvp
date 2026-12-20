@@ -3,6 +3,7 @@ import { appointmentStatusLabels } from "@clinic/shared";
 import { Permissions } from "@clinic/permissions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 import { AppointmentStatusActions } from "@/features/appointments/components/appointment-status-actions";
 import { StaffClinicianAssignment } from "@/features/appointments/components/staff-clinician-assignment";
 import { StatusChip } from "@/features/appointments/components/status-chip";
@@ -38,7 +39,7 @@ export default async function StaffAppointmentDetailPage({ params }: { params: P
       title={appointment.patient.name}
       description={`${appointment.patient.number} · ${appointment.department.name} · ${appointment.service?.name ?? "General consultation"}`}
       context={<div className="staff-page-heading__context"><span>Appointment status</span><StatusChip status={appointment.status} /></div>}
-      actions={canReadPatient ? <Link className="btn btn--secondary" href={`/staff/patients/${appointment.patient.id}`}>Open patient record</Link> : undefined}
+      actions={canReadPatient ? <PatientQuickViewDialog className="btn btn--secondary" name="Open patient details" patientId={appointment.patient.id} /> : undefined}
     />
 
     <section aria-labelledby="staff-status-timeline-title" className="staff-panel staff-status-timeline">
@@ -76,7 +77,7 @@ export default async function StaffAppointmentDetailPage({ params }: { params: P
           <div><dt><Phone aria-hidden="true" />Phone</dt><dd>{appointment.patient.phone ? <a href={`tel:${appointment.patient.phone}`}>{appointment.patient.phone}</a> : "Not provided"}</dd></div>
           <div><dt><AtSign aria-hidden="true" />Email</dt><dd>{appointment.patient.email ? <a href={`mailto:${appointment.patient.email}`}>{appointment.patient.email}</a> : "Not provided"}</dd></div>
         </dl>
-        {canReadPatient ? <Link className="appointment-contact-record" href={`/staff/patients/${appointment.patient.id}`}>View full patient record <span aria-hidden="true">→</span></Link> : null}
+        {canReadPatient ? <PatientQuickViewDialog className="appointment-contact-record workspace-link-trigger" name="View patient details" patientId={appointment.patient.id} /> : null}
       </section>
 
       {canUpdate ? <div id="clinician-assignment"><StaffClinicianAssignment appointmentId={appointment.id} currentUserId={appointment.clinicianUserId} clinicians={clinicians} /></div> : null}

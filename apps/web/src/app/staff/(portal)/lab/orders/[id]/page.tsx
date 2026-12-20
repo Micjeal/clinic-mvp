@@ -22,7 +22,15 @@ import { CalendarClock, FlaskConical, StickyNote } from "lucide-react";
 
 export const metadata = { title: "Lab order" };
 
-const ITEM_STATUS: Record<string, string> = { ordered: "Ordered", sample_collected: "Sample collected", processing: "Processing", completed: "Result entered", cancelled: "Cancelled" };
+const STAGE_STATUS: Record<LabItemStage, string> = {
+  collect: "Awaiting sample",
+  process: "Sample collected",
+  result: "Processing",
+  approve: "Result entered",
+  release: "Awaiting release",
+  done: "Released",
+  cancelled: "Cancelled",
+};
 
 type ResultRow = {
   id: string;
@@ -82,6 +90,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
   const statusLabel = orderStatusLabel(order);
   const journey = journeyState(progress);
   const currentStep = Math.max(0, journey.findIndex((done) => !done) === -1 ? JOURNEY.length - 1 : journey.findIndex((done) => !done));
+  const notified = Boolean((order as { clinician_notified_at?: string | null }).clinician_notified_at);
 
   return (
     <div className="staff-page lab-order-detail-page">
@@ -99,7 +108,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
         </div>
         <div className="staff-page-heading__actions">
           <div className="lab-order-heading__buttons">
-            <NotifyDoctorButton kind="lab" notified={Boolean((order as { clinician_notified_at?: string }).clinician_notified_at)} orderId={order.id} />
+            {canWrite && (notified || progress.entered > 0) ? <NotifyDoctorButton kind="lab" notified={notified} orderId={order.id} /> : null}
             <Link className="btn btn--secondary" href="/staff/lab">← Back</Link>
           </div>
         </div>
@@ -161,7 +170,7 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
                         {meta ? <small>{meta}</small> : null}
                       </div>
                     </div>
-                    <span className={`lab-test-status lab-test-status--${item.status}`}>{ITEM_STATUS[item.status] ?? item.status}</span>
+                    <span className={`lab-test-status lab-test-status--${item.status}`}>{STAGE_STATUS[itemStageValue]}</span>
                   </header>
 
                   {result ? (
@@ -199,7 +208,9 @@ export default async function LabOrderPage({ params }: { params: Promise<{ id: s
                         <ApproveResultButton orderId={order.id} resultId={result.id} />
                       </>
                     ) : null}
-                    {canApprove && itemStageValue === "release" && result?.id ? <ReleaseResultButton orderId={order.id} resultId={result.id} visible={resultVisible} /> : null}
+                    {canApprove && result?.id && result.approved_at && (itemStageValue === "release" || itemStageValue === "done") ? (
+                      <ReleaseResultButton orderId={order.id} resultId={result.id} visible={itemStageValue === "done" || resultVisible} />
+                    ) : null}
                     <span className="lab-test-card__hint">{ITEM_STAGE_LABEL[itemStageValue]}</span>
                   </footer>
                 </article>
