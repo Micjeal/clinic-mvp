@@ -28,7 +28,7 @@ export default async function FacilityDetailPage({params}: {params: Promise<{id:
       description={`${facility.code} · ${facility.facility_type}`}
       actions={<>
         <StatusBadge active={facility.is_active} public={facility.is_public} />
-        <a className="btn btn-secondary" href="#facility-details">Edit details</a>
+        <a className="btn btn--secondary" href="#facility-details">Edit details</a>
         <ActiveToggle id={facility.id} isActive={facility.is_active} kind="facility" />
       </>}
     />

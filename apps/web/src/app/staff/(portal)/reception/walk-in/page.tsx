@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { getPublicFacilities } from "@/server/services/facility.service";
 import { getPublicDepartments } from "@/server/services/department.service";
@@ -15,8 +15,9 @@ export default async function WalkInPage() {
       eyebrow="Reception"
       title="Walk-in check-in"
       description="Find or register a patient and place the visit in the triage queue."
-      actions={<Link className="btn btn-secondary" href="/staff/reception"><ArrowLeft aria-hidden="true" />Back to reception</Link>}
+      actions={<Link className="btn btn--secondary" href="/staff/reception"><ArrowLeft aria-hidden="true" />Back to reception</Link>}
     />
     <div className="staff-form-page"><WalkInForm facilities={facilities} departments={departments} services={services} /></div>
   </div>;
 }
+

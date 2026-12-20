@@ -16,9 +16,9 @@ export function CatalogPagination({page, pageSize, total, basePath, params}: {pa
     return `${basePath}?${search.toString()}`;
   };
   return <nav aria-label="Pagination" className="staff-catalog-pagination">
-    {page > 1 ? <Link className="btn btn-secondary" href={href(page - 1)}>Previous</Link> : <span className="btn btn-secondary is-disabled" aria-disabled="true">Previous</span>}
+    {page > 1 ? <Link className="btn btn--secondary" href={href(page - 1)}>Previous</Link> : <span className="btn btn--secondary is-disabled" aria-disabled="true">Previous</span>}
     <span>Page {page} of {pages} · {total} record{total === 1 ? "" : "s"}</span>
-    {page < pages ? <Link className="btn btn-secondary" href={href(page + 1)}>Next</Link> : <span className="btn btn-secondary is-disabled" aria-disabled="true">Next</span>}
+    {page < pages ? <Link className="btn btn--secondary" href={href(page + 1)}>Next</Link> : <span className="btn btn--secondary is-disabled" aria-disabled="true">Next</span>}
   </nav>;
 }
 

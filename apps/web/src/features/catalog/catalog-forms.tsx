@@ -69,7 +69,7 @@ export function FacilityForm({facility}: {facility?: FacilityFormValues}) {
     </section>
     <FormMessage state={state} />
     <div className="staff-form-actions">
-      <Link className="btn btn-secondary" href={facility?.id ? `/staff/facilities/${facility.id}` : "/staff/facilities"}>Cancel</Link>
+      <Link className="btn btn--secondary" href={facility?.id ? `/staff/facilities/${facility.id}` : "/staff/facilities"}>Cancel</Link>
       <button className="btn" disabled={pending} type="submit">{pending ? "Saving…" : facility?.id ? "Save changes" : "Create facility"}</button>
     </div>
   </form>;
@@ -111,7 +111,7 @@ export function DepartmentForm({department, facilities}: {department?: Departmen
     </section>
     <FormMessage state={state} />
     <div className="staff-form-actions">
-      <Link className="btn btn-secondary" href={department?.id ? `/staff/departments/${department.id}` : "/staff/departments"}>Cancel</Link>
+      <Link className="btn btn--secondary" href={department?.id ? `/staff/departments/${department.id}` : "/staff/departments"}>Cancel</Link>
       <button className="btn" disabled={pending} type="submit">{pending ? "Saving…" : department?.id ? "Save changes" : "Create department"}</button>
     </div>
   </form>;
@@ -156,7 +156,7 @@ export function ServiceForm({service, departments, facilities, defaultDepartment
     </section>
     <FormMessage state={state} />
     <div className="staff-form-actions">
-      <Link className="btn btn-secondary" href={service?.id ? `/staff/services/${service.id}` : "/staff/services"}>Cancel</Link>
+      <Link className="btn btn--secondary" href={service?.id ? `/staff/services/${service.id}` : "/staff/services"}>Cancel</Link>
       <button className="btn" disabled={pending} type="submit">{pending ? "Saving…" : service?.id ? "Save changes" : "Create service"}</button>
     </div>
   </form>;
@@ -172,7 +172,7 @@ export function ActiveToggle({id, isActive, kind, redirectTo}: {id: string; isAc
   return <span className="staff-catalog-toggle">
     <FormMessage state={state} />
     <button
-      className="btn btn-secondary"
+      className="btn btn--secondary"
       disabled={pending}
       onClick={async () => {
         const label = kind === "facility" ? "facility" : kind === "department" ? "department" : "service";
@@ -215,8 +215,8 @@ export function DepartmentStaffManager({departmentId, members, assignable}: {dep
       {members.map((member) => <li key={member.membership_id}>
         <div><strong>{member.full_name}</strong><small>{member.role_name}{member.job_title ? ` · ${member.job_title}` : ""}{member.is_department_head ? " · Department head" : ""}{member.is_primary ? " · Primary dept." : ""}{!member.is_active ? " · inactive" : ""}</small></div>
         <div className="staff-catalog-staff-actions">
-          {!member.is_department_head ? <button className="btn btn-secondary" disabled={pending !== null} onClick={() => void run(`head-${member.membership_id}`, () => setDepartmentHeadAction(departmentId, member.membership_id))} type="button">{pending === `head-${member.membership_id}` ? "Setting…" : "Set as head"}</button> : <span className="staff-catalog-head-badge">Head</span>}
-          <button className="btn btn-secondary" disabled={pending !== null} onClick={() => { if (window.confirm(`Remove ${member.full_name} from this department?`)) void run(`rm-${member.membership_id}`, () => removeDepartmentStaffAction(departmentId, member.membership_id)); }} type="button">{pending === `rm-${member.membership_id}` ? "Removing…" : "Remove"}</button>
+          {!member.is_department_head ? <button className="btn btn--secondary" disabled={pending !== null} onClick={() => void run(`head-${member.membership_id}`, () => setDepartmentHeadAction(departmentId, member.membership_id))} type="button">{pending === `head-${member.membership_id}` ? "Setting…" : "Set as head"}</button> : <span className="staff-catalog-head-badge">Head</span>}
+          <button className="btn btn--secondary" disabled={pending !== null} onClick={() => { if (window.confirm(`Remove ${member.full_name} from this department?`)) void run(`rm-${member.membership_id}`, () => removeDepartmentStaffAction(departmentId, member.membership_id)); }} type="button">{pending === `rm-${member.membership_id}` ? "Removing…" : "Remove"}</button>
         </div>
       </li>)}
     </ul> : <p className="staff-section-description">No staff assigned to this department yet.</p>}

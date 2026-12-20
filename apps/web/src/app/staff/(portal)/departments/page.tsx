@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {Plus} from "lucide-react";
 import {getDepartmentStats, listDepartments, listFacilities} from "@/server/services/catalog.service";
 import {StaffPageHeader} from "@/features/staff/components/staff-content";
@@ -10,7 +10,7 @@ import {SoftGetForm} from "@/components/forms/soft-get-form";
 function departmentFilterSummary(search: string, facility: string, status: string, facilities: {id: string; name: string}[]) {
   const selectedFacility = facilities.find((item) => item.id === facility)?.name;
   const selectedStatus = status === "active" ? "Active" : status === "inactive" ? "Inactive" : null;
-  const filters = [search ? `Search: “${search}”` : null, selectedFacility, selectedStatus].filter(Boolean);
+  const filters = [search ? `Search: â€œ${search}â€` : null, selectedFacility, selectedStatus].filter(Boolean);
   return filters;
 }
 
@@ -53,7 +53,7 @@ export default async function DepartmentsPage({searchParams}: {searchParams: Pro
       <label className="staff-directory-search"><span className="sr-only">Search departments</span><input name="search" placeholder="Search name or code" type="search" defaultValue={params.search ?? ""} /></label>
       <label><span className="staff-departments-filter-label">Facility</span><select name="facility" defaultValue={params.facility ?? ""}><option value="">All facilities</option>{facilities.map((facility) => <option key={facility.id} value={facility.id}>{facility.name}</option>)}</select></label>
       <label><span className="staff-departments-filter-label">Status</span><select name="status" defaultValue={params.status ?? "all"}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-      <button className="btn btn-secondary" type="submit">Apply filters</button>
+      <button className="btn btn--secondary" type="submit">Apply filters</button>
     </SoftGetForm>
     {result.items.length ? <section className="staff-panel staff-departments-results" aria-labelledby="department-results-title">
       <header className="staff-departments-results__heading"><div><p className="eyebrow">Directory</p><h2 id="department-results-title">Department list</h2><p>{result.total} department{result.total === 1 ? "" : "s"} in this organization</p></div><span className="staff-departments-results__count">Showing {result.items.length} of {result.total}</span></header>
@@ -73,3 +73,4 @@ export default async function DepartmentsPage({searchParams}: {searchParams: Pro
     <CatalogPagination basePath="/staff/departments" page={result.page} pageSize={result.pageSize} params={{search: params.search ?? "", facility: params.facility ?? "", status: params.status ?? "all"}} total={result.total} />
   </div>;
 }
+

@@ -1,4 +1,4 @@
-import { Building, CalendarDays, CheckCircle2, ClipboardCheck, ClipboardList, Clock3, Plus, UserPlus } from "lucide-react";
+﻿import { Building, CalendarDays, CheckCircle2, ClipboardCheck, ClipboardList, Clock3, Plus, UserPlus } from "lucide-react";
 import Link from "next/link";
 import { AttentionPanel, QueueSnapshot, RecentAppointments, TodaySchedule, type QueueSnapshotEntry } from "@/features/staff/components/dashboard-sections";
 import { StaffKpiCard, StaffPageHeader, StaffQuickActions } from "@/features/staff/components/staff-content";
@@ -35,10 +35,10 @@ export default async function StaffDashboardPage() {
 
   return <div className="staff-page staff-dashboard">
     <StaffPageHeader
-      eyebrow={`${context.organization} · ${dateLabel}`}
+      eyebrow={`${context.organization} Â· ${dateLabel}`}
       title={`${greeting}, ${context.name.split(" ")[0]}`}
       description="Here's what needs attention today."
-      actions={permissions.includes("reception.checkin") ? <Link className="btn btn-primary" href="/staff/reception/walk-in"><Plus aria-hidden="true" />Walk-in</Link> : null}
+      actions={permissions.includes("reception.checkin") ? <Link className="btn" href="/staff/reception/walk-in"><Plus aria-hidden="true" />Walk-in</Link> : null}
       context={<div className="staff-page-heading__context"><span>Signed in as</span><strong>{context.role}</strong></div>}
     />
 
@@ -59,3 +59,4 @@ export default async function StaffDashboardPage() {
     <StaffQuickActions actions={quickActions} />
   </div>;
 }
+
