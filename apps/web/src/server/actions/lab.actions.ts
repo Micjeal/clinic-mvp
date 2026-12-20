@@ -192,6 +192,19 @@ export async function notifyDoctorLabAction(orderId: string) {
   }
 }
 
+export async function undoNotifyDoctorLabAction(orderId: string) {
+  try {
+    const staff = await requirePermission(Permissions.LAB_RESULT_WRITE);
+    const { clearOrderNotified } = await import("@/server/repositories/lab.repository");
+    await clearOrderNotified(orderId, staff.membership.organization_id);
+    revalidatePath(`/staff/lab/orders/${orderId}`);
+    return { success: "Notification undone. The doctor will no longer be marked as notified." };
+  } catch (error) {
+    logServerError("lab", "undo-notify-doctor-failed", error);
+    return { error: safeServerMessage(error, "Unable to undo notification.") };
+  }
+}
+
 export async function updateLabTestAction(_prev: unknown, formData: FormData) {
   try {
     const input = testSchema.extend({ id: z.string().uuid(), is_active: z.string().optional() }).parse({ ...Object.fromEntries(formData), is_active: formData.get("is_active") === "true" ? "true" : undefined });

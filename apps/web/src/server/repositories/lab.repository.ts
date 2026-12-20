@@ -143,6 +143,13 @@ export async function markOrderNotified(orderId: string, organizationId: string)
   if (error) throw error;
 }
 
+
+export async function clearOrderNotified(orderId: string, organizationId: string) {
+  const supabase = (await createClient()) as unknown as import("@supabase/supabase-js").SupabaseClient;
+  const { error } = await supabase.from("lab_orders").update({ clinician_notified_at: null }).eq("id", orderId).eq("organization_id", organizationId);
+  if (error) throw error;
+}
+
 export async function updateLabTest(input: { id: string; organizationId: string; code: string; name: string; description: string | null; specimenType: string | null; defaultUnit: string | null; referenceRangeText: string | null; price: number; departmentId: string | null; isActive: boolean }) {
   const supabase = await createClient();
   const { error } = await supabase.from("lab_tests").update({

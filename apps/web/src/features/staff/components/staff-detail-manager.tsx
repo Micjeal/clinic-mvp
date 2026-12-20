@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
+import { CalendarDays, Copy, Plus, Trash2 } from "lucide-react";
 import {
   deleteExceptionAction,
   saveAvailabilityAction,
@@ -154,6 +155,8 @@ export function StaffDetailManager({
   );
   const [copyFrom, setCopyFrom] = useState(1);
   const [copyTargets, setCopyTargets] = useState<number[]>([]);
+  const [openCopyDay, setOpenCopyDay] = useState<number | null>(null);
+  const [dateWindowOpen, setDateWindowOpen] = useState<Record<number, boolean>>({});
   const timeOffDialogRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -247,6 +250,28 @@ export function StaffDetailManager({
     ]);
   }
 
+  function copyFromDay(sourceDay: number, targets: number[]) {
+    const source = periods.filter((period) => period.dayOfWeek === sourceDay);
+    if (!source.length || !targets.length) return;
+    setPeriods((items) => [
+      ...items.filter((period) => !targets.includes(period.dayOfWeek)),
+      ...targets.flatMap((dayOfWeek) => source.map((period) => ({ ...period, dayOfWeek }))),
+    ]);
+    setOpenCopyDay(null);
+  }
+
+  function minutesForPeriod(start: string, end: string) {
+    const [sh, sm] = start.split(":").map(Number);
+    const [eh, em] = end.split(":").map(Number);
+    if ([sh, sm, eh, em].some((n) => Number.isNaN(n))) return 0;
+    const diff = (eh * 60 + em) - (sh * 60 + sm);
+    return diff > 0 ? diff : 0;
+  }
+
+  const activeDays = days.filter((_, dayOfWeek) => periods.some((p) => p.dayOfWeek === dayOfWeek)).length;
+  const weeklyMinutes = periods.reduce((sum, p) => sum + minutesForPeriod(p.startTime, p.endTime), 0);
+  const weeklyHoursLabel = weeklyMinutes % 60 === 0 ? `${weeklyMinutes / 60} hrs/wk` : `${(weeklyMinutes / 60).toFixed(1)} hrs/wk`;
+
   return (
     <div className="doctor-setup-page" id="doctor-setup-top">
       <section aria-labelledby="doctor-setup-progress-title" className="doctor-setup-progress">
@@ -295,11 +320,20 @@ export function StaffDetailManager({
         </section>
 
         <section className="doctor-setup-section" id="availability">
-          <div className="doctor-work-panel">
-            <header className="doctor-section-heading">
-              <p className="doctor-section-kicker">03 · Weekly availability</p>
-              <h2>Regular consultation hours</h2>
-              <p>{facilityName ? `Facility: ${facilityName}` : "Assign a primary facility before configuring availability."}</p>
+          <div className="doctor-work-panel doctor-availability-panel">
+            <header className="doctor-section-heading doctor-availability-header">
+              <div className="doctor-availability-header__main">
+                <p className="doctor-section-kicker">03 · Weekly availability</p>
+                <h2>Regular consultation hours</h2>
+                <p className="doctor-availability-subline">
+                  {facilityName ? <span className="doctor-facility-pill">{facilityName}</span> : "Assign a primary facility before configuring availability."}
+                  <span className="doctor-availability-subline__dot" aria-hidden="true">·</span>
+                  <span>Leave effective window dates empty for permanent availability.</span>
+                </p>
+              </div>
+              <div className="doctor-availability-header__meta">
+                <span className="doctor-availability-summary-pill">{activeDays} active day{activeDays === 1 ? "" : "s"} · {weeklyHoursLabel}</span>
+              </div>
             </header>
             {bookingPaused ? (
               <div className="doctor-booking-paused-banner">
@@ -308,44 +342,162 @@ export function StaffDetailManager({
               </div>
             ) : null}
             {facilityId ? (
-              <form action={scheduleAction}>
+              <form action={scheduleAction} className="doctor-availability-form">
                 <input name="membership_id" type="hidden" value={member.id} />
                 <input name="facility_id" type="hidden" value={facilityId} />
                 <input name="periods_json" type="hidden" value={JSON.stringify(periods)} />
-                <p className="form-help">Leave the effective window dates empty for a period that always applies.</p>
-                <div className="doctor-schedule-list">
-                  {days.map((day, dayOfWeek) => {
-                    const dayPeriods = periods.filter((period) => period.dayOfWeek === dayOfWeek);
-                    return (
-                      <div className="doctor-schedule-row" key={day}>
-                        <div className="doctor-schedule-day-label"><strong>{day}</strong><span>{dayPeriods.length ? "Available" : "Unavailable"}</span></div>
-                        <div className="doctor-schedule-periods">
-                          {dayPeriods.map((period) => {
-                            const index = periods.indexOf(period);
-                            return (
-                              <div className="staff-schedule-period" key={`${day}-${index}`}>
-                                <input aria-label={`${day} start`} onChange={(event) => updatePeriod(index, "startTime", event.target.value)} type="time" value={period.startTime} />
-                                <span>to</span>
-                                <input aria-label={`${day} end`} onChange={(event) => updatePeriod(index, "endTime", event.target.value)} type="time" value={period.endTime} />
-                                <label className="staff-schedule-window">Window starts<input aria-label={`${day} effective from`} onChange={(event) => updatePeriod(index, "effectiveFrom", event.target.value)} type="date" value={period.effectiveFrom} /></label>
-                                <label className="staff-schedule-window">Window ends<input aria-label={`${day} effective to`} onChange={(event) => updatePeriod(index, "effectiveTo", event.target.value)} type="date" value={period.effectiveTo} /></label>
-                                <button className="btn btn--secondary" onClick={() => removePeriod(index)} type="button">Remove</button>
-                              </div>
-                            );
-                          })}
-                          <button className="staff-table-action" onClick={() => addPeriod(dayOfWeek)} type="button">+ Add hours</button>
+
+                <div className="doctor-schedule-card">
+                  <div className="doctor-schedule-card__head" aria-hidden="true">
+                    <span>Day</span>
+                    <span>Consultation hours</span>
+                  </div>
+                  <div className="doctor-schedule-list">
+                    {days.map((day, dayOfWeek) => {
+                      const dayPeriods = periods.filter((period) => period.dayOfWeek === dayOfWeek);
+                      const isCopyOpen = openCopyDay === dayOfWeek;
+                      return (
+                        <div className={`doctor-schedule-row ${dayPeriods.length ? "is-available" : "is-unavailable"}`} key={day}>
+                          <div className="doctor-schedule-day-label">
+                            <button
+                              type="button"
+                              className={`doctor-schedule-toggle ${dayPeriods.length ? "is-on" : ""}`}
+                              onClick={() => dayPeriods.length ? setPeriods((items) => items.filter((p) => p.dayOfWeek !== dayOfWeek)) : addPeriod(dayOfWeek)}
+                              aria-pressed={dayPeriods.length > 0}
+                              aria-label={`Set ${day} as ${dayPeriods.length ? "unavailable" : "available"}`}
+                            >
+                              <span className="doctor-schedule-toggle__thumb" aria-hidden="true" />
+                            </button>
+                            <div className="doctor-schedule-day-label__text">
+                              <strong>{day}</strong>
+                              <span className={dayPeriods.length ? "doctor-schedule-status is-available" : "doctor-schedule-status is-unavailable"}>
+                                {dayPeriods.length ? `${dayPeriods.length} shift${dayPeriods.length === 1 ? "" : "s"}` : "Unavailable"}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="doctor-schedule-periods">
+                            {!dayPeriods.length ? <p className="doctor-schedule-empty">No hours set. Turn on this day or add a time range.</p> : null}
+                            {dayPeriods.map((period) => {
+                              const index = periods.indexOf(period);
+                              const hasDates = Boolean(period.effectiveFrom || period.effectiveTo);
+                              const datesOpen = Boolean(dateWindowOpen[index] || hasDates);
+                              return (
+                                <div className="doctor-schedule-shift" key={`${day}-${index}`}>
+                                  <div className="doctor-schedule-shift__main">
+                                    <label className="doctor-schedule-time">
+                                      <input aria-label={`${day} start time`} onChange={(event) => updatePeriod(index, "startTime", event.target.value)} type="time" value={period.startTime} />
+                                    </label>
+                                    <span className="doctor-schedule-period__sep" aria-hidden="true">→</span>
+                                    <label className="doctor-schedule-time">
+                                      <input aria-label={`${day} end time`} onChange={(event) => updatePeriod(index, "endTime", event.target.value)} type="time" value={period.endTime} />
+                                    </label>
+
+                                    <div className="doctor-schedule-shift__meta">
+                                      {!datesOpen ? (
+                                        <button className="doctor-date-window-btn" onClick={() => setDateWindowOpen((m) => ({ ...m, [index]: true }))} type="button">
+                                          <CalendarDays aria-hidden="true" /> Date window
+                                        </button>
+                                      ) : hasDates && !dateWindowOpen[index] ? (
+                                        <button className="doctor-date-window-chip" onClick={() => setDateWindowOpen((m) => ({ ...m, [index]: true }))} type="button" title="Edit date window">
+                                          <CalendarDays aria-hidden="true" />
+                                          <span>{period.effectiveFrom || "Start"} – {period.effectiveTo || "No end"}</span>
+                                        </button>
+                                      ) : null}
+                                    </div>
+
+                                    <button className="doctor-shift-remove" onClick={() => removePeriod(index)} type="button" aria-label={`Remove ${day} time range`} title="Remove time range">
+                                      <Trash2 aria-hidden="true" />
+                                    </button>
+                                  </div>
+
+                                  {datesOpen ? (
+                                    <div className="doctor-schedule-shift__dates">
+                                      <label className="staff-schedule-window">
+                                        <span>Effective from</span>
+                                        <input aria-label={`${day} effective from`} onChange={(event) => updatePeriod(index, "effectiveFrom", event.target.value)} type="date" value={period.effectiveFrom} />
+                                      </label>
+                                      <label className="staff-schedule-window">
+                                        <span>Effective to</span>
+                                        <input aria-label={`${day} effective to`} onChange={(event) => updatePeriod(index, "effectiveTo", event.target.value)} type="date" value={period.effectiveTo} />
+                                      </label>
+                                      <button className="doctor-date-window-clear" onClick={() => { updatePeriod(index, "effectiveFrom", ""); updatePeriod(index, "effectiveTo", ""); setDateWindowOpen((m) => ({ ...m, [index]: false })); }} type="button">Remove dates</button>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+
+                            <div className="doctor-schedule-row__actions">
+                              <button className="doctor-add-hours-link" onClick={() => addPeriod(dayOfWeek)} type="button"><Plus aria-hidden="true" /> {dayPeriods.length ? "Add time range" : "Add hours"}</button>
+                              {dayPeriods.length > 0 ? (
+                                <div className="doctor-copy-popover-wrap">
+                                  <button className="doctor-copy-trigger" onClick={() => setOpenCopyDay(isCopyOpen ? null : dayOfWeek)} type="button" aria-expanded={isCopyOpen} aria-haspopup="menu">
+                                    <Copy aria-hidden="true" /> <span>Copy to...</span>
+                                  </button>
+                                  {isCopyOpen ? (
+                                    <div className="doctor-copy-popover" role="menu">
+                                      <p className="doctor-copy-popover__title">Copy {day} hours to</p>
+                                      <div className="doctor-copy-popover__quick">
+                                        <button type="button" onClick={() => copyFromDay(dayOfWeek, [1,2,3,4,5].filter((d) => d !== dayOfWeek))}>Weekdays</button>
+                                        <button type="button" onClick={() => copyFromDay(dayOfWeek, [0,1,2,3,4,5,6].filter((d) => d !== dayOfWeek))}>All days</button>
+                                      </div>
+                                      <div className="doctor-copy-popover__days">
+                                        {days.map((label, index) => index === dayOfWeek ? null : (
+                                          <button key={label} type="button" className="doctor-copy-popover__day" onClick={() => copyFromDay(dayOfWeek, [index])}>{label}</button>
+                                        ))}
+                                      </div>
+                                      <button className="doctor-copy-popover__close" type="button" onClick={() => setOpenCopyDay(null)}>Close</button>
+                                    </div>
+                                  ) : null}
+                                </div>
+                              ) : null}
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <details className="doctor-copy-hours-advanced">
+                  <summary>Advanced copy options</summary>
+                  <div className="doctor-copy-hours">
+                    <div className="doctor-copy-hours__head">
+                      <div>
+                        <p className="eyebrow">Save time</p>
+                        <h3>Copy hours to other days</h3>
+                        <p>Use one day’s schedule as a template for matching days.</p>
+                      </div>
+                    </div>
+                    <div className="doctor-copy-hours__body">
+                      <label className="doctor-copy-hours__source">
+                        <span>Copy from</span>
+                        <select onChange={(event) => setCopyFrom(Number(event.target.value))} value={copyFrom}>{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select>
+                      </label>
+                      <div className="doctor-copy-targets">
+                        <strong>Copy to</strong>
+                        <div className="doctor-copy-targets__options">
+                          {days.map((day, index) => index !== copyFrom ? <label key={day} className={copyTargets.includes(index) ? "is-selected" : ""}><input checked={copyTargets.includes(index)} onChange={() => setCopyTargets((items) => items.includes(index) ? items.filter((item) => item !== index) : [...items, index])} type="checkbox" />{day}</label> : null)}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-                <div className="doctor-copy-hours">
-                  <label>Copy from<select onChange={(event) => setCopyFrom(Number(event.target.value))} value={copyFrom}>{days.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
-                  <div className="doctor-copy-targets"><strong>Copy to</strong>{days.map((day, index) => index !== copyFrom ? <label key={day}><input checked={copyTargets.includes(index)} onChange={() => setCopyTargets((items) => items.includes(index) ? items.filter((item) => item !== index) : [...items, index])} type="checkbox" />{day}</label> : null)}</div>
-                  <button className="btn btn--secondary" disabled={!copyTargets.length} onClick={copySchedule} type="button">Copy hours</button>
-                </div>
+                      <div className="doctor-copy-hours__actions">
+                        <button className="btn btn--secondary" disabled={!copyTargets.length} onClick={copySchedule} type="button">Copy hours</button>
+                        <button className="btn btn--secondary btn--compact" onClick={() => { setCopyTargets([1, 2, 3, 4, 5].filter((d) => d !== copyFrom)); }} type="button">Select weekdays</button>
+                      </div>
+                    </div>
+                  </div>
+                </details>
+
                 {dirtySchedule ? (
-                  <div className="doctor-unsaved-bar"><span>Unsaved availability changes</span><button className="btn btn--secondary" onClick={() => setPeriods(savedPeriods)} type="button">Discard</button><button className="btn" type="submit">Save availability</button></div>
+                  <div className="doctor-unsaved-bar doctor-unsaved-bar--sticky">
+                    <span className="doctor-unsaved-bar__dot" aria-hidden="true" />
+                    <span className="doctor-unsaved-bar__text"><strong>Unsaved changes</strong><small>Review and save your availability updates.</small></span>
+                    <div className="doctor-unsaved-bar__actions">
+                      <button className="btn btn--secondary" onClick={() => setPeriods(savedPeriods)} type="button">Discard</button>
+                      <button className="btn" type="submit">Save availability</button>
+                    </div>
+                  </div>
                 ) : null}
                 <Result fallback="Availability updated." state={scheduleState} />
                 {scheduleState?.success && !profile?.accepting_appointments ? <p className="doctor-booking-paused-note" role="status">This schedule is not currently bookable because online booking is paused.</p> : null}

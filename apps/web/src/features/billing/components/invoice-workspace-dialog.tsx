@@ -235,7 +235,7 @@ export function InvoiceWorkspaceDialog({
   return (
     <>
       {triggerLabel !== undefined && !controlled ? (
-        <button className={triggerClassName} onClick={() => setInternalOpen(true)} type="button">{triggerLabel}</button>
+        <button className={triggerClassName} onClick={openDialog} type="button">{triggerLabel}</button>
       ) : null}
       <WorkspaceDialog
         description={invoice ? `${patientName}${facilityName ? ` • ${facilityName}` : ""}` : "Loading invoice…"}
