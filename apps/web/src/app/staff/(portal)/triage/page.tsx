@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { Search } from "lucide-react";
 import { PatientQuickViewDialog } from "@/features/patients/components/patient-quick-view-dialog";
 import { getTriageQueue } from "@/server/services/reception.service";
@@ -27,15 +27,16 @@ export default async function TriagePage({ searchParams }: { searchParams: Promi
     <StaffPageHeader eyebrow="Clinical intake" title="Triage" description="Assess patients before clinician review." />
     <SoftGetForm className="patient-directory__search lab-order-search">
       <Search aria-hidden="true" size={17} />
-      <input defaultValue={q ?? ""} name="q" placeholder="Search patient name or number…" />
+      <input defaultValue={q ?? ""} name="q" placeholder="Search patient name or numberâ€¦" />
       <button className="btn btn--compact" type="submit">Search</button>
     </SoftGetForm>
-    {term ? <p className="patient-directory__count" role="status">{visible.length} patient{visible.length === 1 ? "" : "s"} matching “{q?.trim()}” · <Link href="/staff/triage">Clear</Link></p> : null}
+    {term ? <p className="patient-directory__count" role="status">{visible.length} patient{visible.length === 1 ? "" : "s"} matching â€œ{q?.trim()}â€ Â· <Link href="/staff/triage">Clear</Link></p> : null}
     {sorted.length ? <div className="staff-triage-list">{sorted.map((entry) => { const patient = entry.encounters?.patients; return <article className="staff-triage-card" key={entry.id}>
-      <div className="staff-triage-card__identity"><h2>{patient?.id ? <PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2><p>{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" · ") || "Patient number unavailable"}</p></div>
+      <div className="staff-triage-card__identity"><h2>{patient?.id ? <PatientQuickViewDialog name={`${patient.first_name ?? ""} ${patient.last_name ?? ""}`.trim() || "Patient"} patientId={patient.id} /> : patient ? `${patient.first_name} ${patient.last_name}` : "Patient"}</h2><p>{[patient?.patient_number, patientMeta(patient)].filter(Boolean).join(" Â· ") || "Patient number unavailable"}</p></div>
       <dl><div><dt>Arrival</dt><dd>{new Date(entry.checked_in_at).toLocaleTimeString("en-UG", { hour: "2-digit", minute: "2-digit" })}</dd></div><div><dt>Department</dt><dd>{entry.departments?.name ?? "Unavailable"}</dd></div><div><dt>Stage</dt><dd>{entry.status === "waiting_triage" ? "Waiting for triage" : "In triage"}</dd></div></dl>
       <span className={`staff-priority staff-priority--${entry.priority}`}>{entry.priority}</span>
-      <Link className="btn btn-primary" href={`/staff/triage/${entry.id}`}>{entry.status === "waiting_triage" ? "Start triage" : "Continue"}</Link>
+      <Link className="btn" href={`/staff/triage/${entry.id}`}>{entry.status === "waiting_triage" ? "Start triage" : "Continue"}</Link>
     </article>; })}</div> : <div className="staff-empty"><h2>{term ? "No patients match your search." : "No patients are waiting for triage."}</h2><p>{term ? "Try a different name or patient number." : "New check-ins will appear here."}</p></div>}
   </div>;
 }
+

@@ -51,8 +51,8 @@ export function WalkInForm({ facilities, departments, services }: {
     {state?.error ? <p className="form-error" role="alert">{state.error}</p> : null}
     {state && "success" in state ? <p className="form-success" role="status">{state.success}{"queueId" in state && state.queueId ? <> <Link className="staff-table-link" href="/staff/queue">Open patient queue →</Link></> : null}</p> : null}
     <div className="staff-form-actions">
-      <Link className="btn btn-secondary" href="/staff/reception">Cancel</Link>
-      <button className="btn btn-primary" disabled={pending} type="submit">{pending ? "Checking in…" : "Check in walk-in"}</button>
+      <Link className="btn btn--secondary" href="/staff/reception">Cancel</Link>
+      <button className="btn" disabled={pending} type="submit">{pending ? "Checking in…" : "Check in walk-in"}</button>
     </div>
   </form>;
 }

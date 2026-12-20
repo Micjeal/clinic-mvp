@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {Plus} from "lucide-react";
 import {getServiceStats, listDepartments, listServices} from "@/server/services/catalog.service";
 import {StaffPageHeader} from "@/features/staff/components/staff-content";
@@ -44,7 +44,7 @@ export default async function ServicesPage({searchParams}: {searchParams: Promis
       <label className="staff-directory-search"><span className="sr-only">Search services</span><input name="search" placeholder="Search name or code" type="search" defaultValue={params.search ?? ""} /></label>
       <label><span className="sr-only">Department</span><select name="department" defaultValue={params.department ?? ""}><option value="">All departments</option><option value="none">Organization-wide</option>{departments.items.map((department) => <option key={department.id} value={department.id}>{department.name}</option>)}</select></label>
       <label><span className="sr-only">Status</span><select name="status" defaultValue={params.status ?? "all"}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-      <button className="btn btn-secondary" type="submit">Filter</button>
+      <button className="btn btn--secondary" type="submit">Filter</button>
     </SoftGetForm>
     {result.items.length ? <div className="staff-panel"><div className="staff-panel-table-wrap"><table className="staff-table">
       <caption className="sr-only">Services</caption>
@@ -62,3 +62,4 @@ export default async function ServicesPage({searchParams}: {searchParams: Promis
     <CatalogPagination basePath="/staff/services" page={result.page} pageSize={result.pageSize} params={{search: params.search ?? "", department: params.department ?? "", status: params.status ?? "all"}} total={result.total} />
   </div>;
 }
+

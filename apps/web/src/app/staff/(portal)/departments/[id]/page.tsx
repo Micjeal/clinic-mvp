@@ -36,7 +36,7 @@ export default async function DepartmentWorkspacePage({params}: {params: Promise
       title={department.name}
       description={`${department.code} · ${department.facility_name ?? "Facility"}`}
       actions={<>
-        <Link className="btn btn-secondary" href="/staff/departments"><ArrowLeft aria-hidden="true" />All departments</Link>
+        <Link className="btn btn--secondary" href="/staff/departments"><ArrowLeft aria-hidden="true" />All departments</Link>
         <StatusBadge active={department.is_active} public={department.is_public} />
         <ActiveToggle id={department.id} isActive={department.is_active} kind="department" />
       </>}
@@ -55,7 +55,7 @@ export default async function DepartmentWorkspacePage({params}: {params: Promise
             ? <DepartmentStaffManager assignable={assignableMembers} departmentId={department.id} members={staffMembers} />
             : <p className="staff-section-description">Staff management requires the staff.manage permission.</p>}
         </StaffSection>
-        <StaffSection title="Services offered" description="Services catalogued under this department." action={<Link className="btn btn-secondary" href={`/staff/services/new?department=${department.id}`}>Add service</Link>}>
+        <StaffSection title="Services offered" description="Services catalogued under this department." action={<Link className="btn btn--secondary" href={`/staff/services/new?department=${department.id}`}>Add service</Link>}>
           {services.length ? <ul className="staff-catalog-link-list">
             {services.map((service) => <li key={service.id}>
               <div><strong>{service.name}</strong><small>{service.code}{service.duration_minutes ? ` · ${service.duration_minutes} min` : ""}{service.base_price != null ? ` · ${service.base_price} ${service.currency_code}` : ""}</small></div>
@@ -88,7 +88,7 @@ export default async function DepartmentWorkspacePage({params}: {params: Promise
           {hours.length ? <ul className="staff-catalog-hours">{hours.map((item) => <li key={item.day}><span>{item.day}</span><strong>{item.windows}</strong></li>)}</ul> : <p className="staff-section-description">No opening hours configured.</p>}
         </StaffSection>
         <StaffSection title="Edit department" description="Update details, contact info and visibility.">
-          <a className="btn btn-secondary" href="#department-edit"><Pencil aria-hidden="true" />Jump to edit form</a>
+          <a className="btn btn--secondary" href="#department-edit"><Pencil aria-hidden="true" />Jump to edit form</a>
         </StaffSection>
       </aside>
     </div>

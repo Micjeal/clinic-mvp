@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import {Building2, Plus} from "lucide-react";
 import {listFacilities} from "@/server/services/catalog.service";
 import {StaffPageHeader} from "@/features/staff/components/staff-content";
@@ -48,7 +48,7 @@ export default async function FacilitiesPage({searchParams}: {searchParams: Prom
     <SoftGetForm className="staff-directory-filters">
       <label className="staff-directory-search"><span className="sr-only">Search facilities</span><input name="search" placeholder="Search name, code or city" type="search" defaultValue={params.search ?? ""} /></label>
       <label><span className="sr-only">Status</span><select name="status" defaultValue={status}><option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option></select></label>
-      <button className="btn btn-secondary" type="submit">Filter</button>
+      <button className="btn btn--secondary" type="submit">Filter</button>
     </SoftGetForm>
     {items.length ? <div className="staff-panel"><div className="staff-panel-table-wrap"><table className="staff-table">
       <caption className="sr-only">Facilities</caption>
@@ -65,3 +65,4 @@ export default async function FacilitiesPage({searchParams}: {searchParams: Prom
     <CatalogPagination basePath="/staff/facilities" page={page} pageSize={pageSize} params={{search: params.search ?? "", status}} total={total} />
   </div>;
 }
+

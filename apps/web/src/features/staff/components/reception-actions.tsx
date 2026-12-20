@@ -25,7 +25,7 @@ function QueueTransitionButton({ id, to, priority, label, primary, needsReason, 
     if (!result?.error && navigateTo) router.push(navigateTo);
     return result;
   }, null);
-  return <form action={action}><ActionMessage state={state} />{needsReason ? <input className="staff-queue-override-reason" name="override_reason" placeholder="Reason for override" required /> : null}<button className={primary ? "btn btn-primary" : "btn"} disabled={pending} type="submit">{pending ? "Updating…" : label}</button></form>;
+  return <form action={action}><ActionMessage state={state} />{needsReason ? <input className="staff-queue-override-reason" name="override_reason" placeholder="Reason for override" required /> : null}<button className={primary ? "btn" : "btn"} disabled={pending} type="submit">{pending ? "Updating…" : label}</button></form>;
 }
 
 export function QueueAction({ id, status, priority, canAct = true, requiresOverride = false }: { id: string; status: "waiting_triage" | "in_triage" | "waiting_clinician" | "with_clinician"; priority: "routine" | "priority" | "urgent" | "emergency"; canAct?: boolean; requiresOverride?: boolean }) {

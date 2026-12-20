@@ -33,7 +33,7 @@ export default async function ServiceDetailPage({params}: {params: Promise<{id: 
       title={service.name}
       description={`${service.code} · ${service.service_type}`}
       actions={<>
-        <Link className="btn btn-secondary" href="/staff/services"><ArrowLeft aria-hidden="true" />All services</Link>
+        <Link className="btn btn--secondary" href="/staff/services"><ArrowLeft aria-hidden="true" />All services</Link>
         <StatusBadge active={service.is_active} public={bookable} />
         <ActiveToggle id={service.id} isActive={service.is_active} kind="service" />
       </>}
