@@ -28,20 +28,65 @@ const entrySchema = z.object({
   cause_of_death: z.string().trim().max(500).optional().or(z.literal("")), notes: z.string().trim().max(2000).optional().or(z.literal("")),
 });
 
+function parseEntryForm(formData: FormData) {
+  return entrySchema.parse({
+    facility_id: formData.get("facility_id"), patient_id: formData.get("patient_id") || "",
+    deceased_name: formData.get("deceased_name"), age: formData.get("age") || "", sex: formData.get("sex") || "",
+    date_of_death: formData.get("date_of_death"), time_of_death: formData.get("time_of_death") || "",
+    cause_of_death: formData.get("cause_of_death") || "", notes: formData.get("notes") || "",
+  });
+}
+
+function toEntryInput(input: z.infer<typeof entrySchema>) {
+  return {
+    facilityId: input.facility_id, patientId: input.patient_id || null,
+    deceasedName: input.deceased_name, age: input.age || null, sex: input.sex || null,
+    dateOfDeath: input.date_of_death, timeOfDeath: input.time_of_death || null,
+    causeOfDeath: input.cause_of_death || null, notes: input.notes || null,
+  };
+}
+
+export async function getMortuaryEntryAction(id: string) {
+  const { orgId } = await ctx(Permissions.MORTUARY_READ);
+  const entry = await repo.getEntry(z.string().uuid().parse(id), orgId);
+  if (!entry) return { error: "Entry not found." };
+  return { entry };
+}
+
+export async function updateMortuaryEntryAction(_prev: unknown, formData: FormData) {
+  try {
+    const id = z.string().uuid().parse(formData.get("entry_id"));
+    const input = parseEntryForm(formData);
+    const { orgId } = await ctx(Permissions.MORTUARY_MANAGE);
+    await repo.updateEntry(id, orgId, toEntryInput(input));
+    revalidatePath("/staff/mortuary");
+    return { success: true };
+  } catch (error) {
+    logServerError("mortuary", "entry-update-failed", error);
+    return { error: safeServerMessage(error, "We couldn't update the entry.") };
+  }
+}
+
+export async function transferMortuaryEntryAction(_prev: unknown, formData: FormData) {
+  try {
+    const id = z.string().uuid().parse(formData.get("entry_id"));
+    const transferredTo = z.string().trim().min(1).max(200).parse(formData.get("transferred_to"));
+    const { orgId } = await ctx(Permissions.MORTUARY_MANAGE);
+    await repo.transferEntry(id, orgId, transferredTo);
+    revalidatePath("/staff/mortuary");
+    return { success: true };
+  } catch (error) {
+    logServerError("mortuary", "transfer-failed", error);
+    return { error: safeServerMessage(error, "We couldn't transfer the entry.") };
+  }
+}
+
 export async function createMortuaryEntryAction(_prev: unknown, formData: FormData) {
   try {
-    const input = entrySchema.parse({
-      facility_id: formData.get("facility_id"), patient_id: formData.get("patient_id") || "",
-      deceased_name: formData.get("deceased_name"), age: formData.get("age") || "", sex: formData.get("sex") || "",
-      date_of_death: formData.get("date_of_death"), time_of_death: formData.get("time_of_death") || "",
-      cause_of_death: formData.get("cause_of_death") || "", notes: formData.get("notes") || "",
-    });
+    const input = parseEntryForm(formData);
     const { orgId, userId } = await ctx(Permissions.MORTUARY_MANAGE);
     await repo.createEntry({
-      organizationId: orgId, facilityId: input.facility_id, patientId: input.patient_id || null,
-      deceasedName: input.deceased_name, age: input.age || null, sex: input.sex || null,
-      dateOfDeath: input.date_of_death, timeOfDeath: input.time_of_death || null,
-      causeOfDeath: input.cause_of_death || null, notes: input.notes || null, createdBy: userId,
+      organizationId: orgId, createdBy: userId, ...toEntryInput(input),
     });
     revalidatePath("/staff/mortuary");
     return { success: true };
