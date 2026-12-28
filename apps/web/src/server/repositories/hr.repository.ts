@@ -52,6 +52,23 @@ export async function createShift(input: { organizationId: string; staffMembersh
   return data.id;
 }
 
+export async function findShift(id: string, organizationId: string): Promise<any> {
+  const supabase = await untyped();
+  const { data, error } = await supabase.from("staff_shifts").select("*").eq("id", id).eq("organization_id", organizationId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateShift(id: string, organizationId: string, input: { staffMembershipId: string; facilityId: string | null; shiftDate: string; startTime: string; endTime: string; roleOnDuty: string | null; notes: string | null }) {
+  const supabase = await untyped();
+  const { error } = await supabase.from("staff_shifts").update({
+    staff_membership_id: input.staffMembershipId, facility_id: input.facilityId,
+    shift_date: input.shiftDate, start_time: input.startTime, end_time: input.endTime,
+    role_on_duty: input.roleOnDuty, notes: input.notes,
+  }).eq("id", id).eq("organization_id", organizationId);
+  if (error) throw error;
+}
+
 export async function deleteShift(id: string, organizationId: string) {
   const supabase = await untyped();
   const { error } = await supabase.from("staff_shifts").delete().eq("id", id).eq("organization_id", organizationId);
