@@ -22,6 +22,23 @@ export async function createEquipment(input: { organizationId: string; facilityI
   return data.id;
 }
 
+export async function getEquipment(id: string, organizationId: string) {
+  const supabase = await untyped();
+  const { data, error } = await supabase.from("equipment").select(`${SELECT},created_by_profile:profiles!equipment_created_by_fkey(full_name)`).eq("id", id).eq("organization_id", organizationId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+export async function updateEquipment(id: string, organizationId: string, input: { facilityId: string | null; departmentId: string | null; name: string; category: string | null; assetTag: string | null; serialNumber: string | null; purchaseDate: string | null; warrantyExpiry: string | null; notes: string | null }) {
+  const supabase = await untyped();
+  const { error } = await supabase.from("equipment").update({
+    facility_id: input.facilityId, department_id: input.departmentId, name: input.name,
+    category: input.category, asset_tag: input.assetTag, serial_number: input.serialNumber,
+    purchase_date: input.purchaseDate, warranty_expiry: input.warrantyExpiry, notes: input.notes,
+  }).eq("id", id).eq("organization_id", organizationId).neq("status", "retired");
+  if (error) throw error;
+}
+
 export async function updateEquipmentStatus(id: string, organizationId: string, status: string) {
   const supabase = await untyped();
   const { error } = await supabase.from("equipment").update({ status }).eq("id", id).eq("organization_id", organizationId);

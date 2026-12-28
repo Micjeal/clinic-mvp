@@ -29,20 +29,51 @@ const equipmentSchema = z.object({
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
 });
 
+function parseEquipmentForm(formData: FormData) {
+  return equipmentSchema.parse({
+    facility_id: formData.get("facility_id") || "", department_id: formData.get("department_id") || "",
+    name: formData.get("name"), category: formData.get("category") || "", asset_tag: formData.get("asset_tag") || "",
+    serial_number: formData.get("serial_number") || "", purchase_date: formData.get("purchase_date") || "",
+    warranty_expiry: formData.get("warranty_expiry") || "", notes: formData.get("notes") || "",
+  });
+}
+
+function toEquipmentInput(input: z.infer<typeof equipmentSchema>) {
+  return {
+    facilityId: input.facility_id || null, departmentId: input.department_id || null,
+    name: input.name, category: input.category || null, assetTag: input.asset_tag || null,
+    serialNumber: input.serial_number || null, purchaseDate: input.purchase_date || null,
+    warrantyExpiry: input.warranty_expiry || null, notes: input.notes || null,
+  };
+}
+
+export async function getEquipmentAction(id: string) {
+  const { orgId } = await ctx(Permissions.EQUIPMENT_READ);
+  const equipment = await repo.getEquipment(z.string().uuid().parse(id), orgId);
+  if (!equipment) return { error: "Equipment not found." };
+  return { equipment };
+}
+
+export async function updateEquipmentAction(_prev: unknown, formData: FormData) {
+  try {
+    const id = z.string().uuid().parse(formData.get("equipment_id"));
+    const input = parseEquipmentForm(formData);
+    const { orgId } = await ctx(Permissions.EQUIPMENT_MANAGE);
+    await repo.updateEquipment(id, orgId, toEquipmentInput(input));
+    revalidatePath("/staff/equipment");
+    return { success: true };
+  } catch (error) {
+    logServerError("equipment", "update-failed", error);
+    return { error: safeServerMessage(error, "We couldn't update the equipment.") };
+  }
+}
+
 export async function createEquipmentAction(_prev: unknown, formData: FormData) {
   try {
-    const input = equipmentSchema.parse({
-      facility_id: formData.get("facility_id") || "", department_id: formData.get("department_id") || "",
-      name: formData.get("name"), category: formData.get("category") || "", asset_tag: formData.get("asset_tag") || "",
-      serial_number: formData.get("serial_number") || "", purchase_date: formData.get("purchase_date") || "",
-      warranty_expiry: formData.get("warranty_expiry") || "", notes: formData.get("notes") || "",
-    });
+    const input = parseEquipmentForm(formData);
     const { orgId, userId } = await ctx(Permissions.EQUIPMENT_MANAGE);
     await repo.createEquipment({
-      organizationId: orgId, facilityId: input.facility_id || null, departmentId: input.department_id || null,
-      name: input.name, category: input.category || null, assetTag: input.asset_tag || null,
-      serialNumber: input.serial_number || null, purchaseDate: input.purchase_date || null,
-      warrantyExpiry: input.warranty_expiry || null, notes: input.notes || null, createdBy: userId,
+      organizationId: orgId, createdBy: userId, ...toEquipmentInput(input),
     });
     revalidatePath("/staff/equipment");
     return { success: true };
