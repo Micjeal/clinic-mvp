@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { safeServerMessage } from "@/server/errors";
 import { logServerError } from "@/server/logging";
-import { createShift, removeShift, requestLeave, reviewLeave } from "@/server/services/hr.service";
+import { createShift, removeShift, requestLeave, reviewLeave, updateShift, cancelOwnLeaveRequest } from "@/server/services/hr.service";
 
 const shiftSchema = z.object({
   staff_membership_id: z.string().uuid(),
@@ -29,6 +29,23 @@ export async function createShiftAction(_prev: unknown, formData: FormData) {
   } catch (error) {
     logServerError("hr", "shift-create-failed", error);
     return { error: safeServerMessage(error, "We couldn't create the shift.") };
+  }
+}
+
+export async function updateShiftAction(_prev: unknown, formData: FormData) {
+  try {
+    const shiftId = z.string().uuid().parse(formData.get("shift_id"));
+    const input = shiftSchema.parse(Object.fromEntries(formData));
+    await updateShift(shiftId, {
+      staffMembershipId: input.staff_membership_id, facilityId: input.facility_id || null,
+      shiftDate: input.shift_date, startTime: input.start_time, endTime: input.end_time,
+      roleOnDuty: input.role_on_duty || null, notes: input.notes || null,
+    });
+    revalidatePath("/staff/hr");
+    return { success: true };
+  } catch (error) {
+    logServerError("hr", "shift-update-failed", error);
+    return { error: safeServerMessage(error, "We couldn't update the shift.") };
   }
 }
 
@@ -59,6 +76,17 @@ export async function requestLeaveAction(_prev: unknown, formData: FormData) {
   } catch (error) {
     logServerError("hr", "leave-request-failed", error);
     return { error: safeServerMessage(error, "We couldn't submit the leave request.") };
+  }
+}
+
+export async function cancelLeaveRequestAction(leaveId: string) {
+  try {
+    await cancelOwnLeaveRequest(z.string().uuid().parse(leaveId));
+    revalidatePath("/staff/hr");
+    return { success: true };
+  } catch (error) {
+    logServerError("hr", "leave-cancel-failed", error);
+    return { error: safeServerMessage(error, "We couldn't cancel the request.") };
   }
 }
 
